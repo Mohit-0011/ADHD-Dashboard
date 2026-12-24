@@ -130,6 +130,15 @@ test('Streak bonus, negative slip, milestone bonus, and reversible correction lo
   E.revertEvent(tree, yEv.id, { now: '2026-12-24T13:00:00Z' });
   assert.strictEqual(tr.currentValue, 10);
 
+  // Double revert on up-then-down (0 -> 5, 5 -> 0) must NOT leave phantom 5!
+  const tr2 = E.addNode(tree, { id: 'tr2', parentId: h.id, type: 'tracker', title: 'Cups', targetValue: 10, currentValue: 0 });
+  const upEv = E.recordTrackerUpdate(tree, tr2.id, 5, { dateKey: '2026-12-25', now: '2026-12-25T09:00:00Z' });
+  const dnEv = E.recordTrackerUpdate(tree, tr2.id, 0, { dateKey: '2026-12-25', now: '2026-12-25T09:05:00Z' });
+  E.revertEvent(tree, upEv.id, { now: '2026-12-25T09:10:00Z' });
+  E.revertEvent(tree, dnEv.id, { now: '2026-12-25T09:11:00Z' });
+  assert.strictEqual(tr2.trackerHistory['2026-12-25'], 0);
+  assert.strictEqual(tr2.currentValue, 0);
+
   // Negative slip deducts
   const sev = E.recordHabitAction(tree, neg.id, 'slip', { dateKey: '2026-12-24', now: '2026-12-24T11:00:00Z' });
   assert.strictEqual(sev.rawDelta, -40);

@@ -698,9 +698,14 @@
     if (node) {
       if (target.kind === 'tracker_update' && target.valueBefore != null) {
         node.trackerHistory = node.trackerHistory || {};
-        const curDayVal = safeNum(node.trackerHistory[target.dateKey], safeNum(node.currentValue, 0));
-        const delta = safeNum(target.valueAfter, 0) - safeNum(target.valueBefore, 0);
-        const nextVal = Math.max(0, curDayVal - delta);
+        const dayEvs = (tree.ledger || []).filter(
+          (e) => e.nodeId === target.nodeId && e.dateKey === target.dateKey && e.kind === 'tracker_update'
+        );
+        let nextVal = safeNum(dayEvs[0]?.valueBefore, safeNum(target.valueBefore, 0));
+        for (const e of dayEvs) {
+          if (e.id === target.id || e.revertedBy) continue;
+          nextVal = Math.max(0, nextVal + (safeNum(e.valueAfter, 0) - safeNum(e.valueBefore, 0)));
+        }
         node.trackerHistory[target.dateKey] = nextVal;
         const todayKey = getEffectiveDateKey(nowIso, tree.timezone, tree.cutoffHour);
         const hasLaterDay = Object.keys(node.trackerHistory).some((k) => k > target.dateKey);

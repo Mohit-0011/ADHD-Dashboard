@@ -427,7 +427,7 @@ def db_put_workspace(user_id: str, state: dict, expected_revision: int | None = 
                 )
             # Keep life_events table synchronized only when lifeEvents actually changed
             new_events = state.get("lifeEvents") or []
-            prev_events = json.loads(cur["state_json"]).get("lifeEvents") if cur else None
+            prev_events = (json.loads(cur["state_json"]).get("lifeEvents") or []) if cur else None
             if prev_events != new_events:
                 conn.execute("DELETE FROM life_events WHERE user_id=?", (user_id,))
                 for ev in new_events:
