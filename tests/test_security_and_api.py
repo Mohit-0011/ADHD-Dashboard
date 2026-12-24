@@ -302,7 +302,12 @@ class LifeOSSecurityTests(unittest.TestCase):
 
         self.assertEqual(c1.req("POST", "/api/v1/why", {"quotes": [{"id": "wq1", "quote": "Q1"}]})[0], 200)
         self.assertEqual(c2.req("POST", "/api/v1/why", {"quotes": [{"id": "wq1", "quote": "Q2"}]})[0], 200)
-        self.assertEqual(c1.req("GET", "/api/v1/why")[1]["quotes"][0]["quote"], "Q1")
+        c1_quotes = c1.req("GET", "/api/v1/why")[1]["quotes"]
+        self.assertEqual(c1_quotes[0]["quote"], "Q1")
+        # Round-trip GET -> POST must NOT compound usr_..._usr_... prefix!
+        self.assertEqual(c1.req("POST", "/api/v1/why", {"quotes": c1_quotes})[0], 200)
+        c1_quotes_rt = c1.req("GET", "/api/v1/why")[1]["quotes"]
+        self.assertEqual(c1_quotes_rt[0]["id"], c1_quotes[0]["id"])
 
         self.assertEqual(c1.req("PUT", "/api/v1/workspace", {"state": {"lifeEvents": [{"id": "ev1", "summary": "E1", "delta": 5}]}})[0], 200)
         self.assertEqual(c2.req("PUT", "/api/v1/workspace", {"state": {"lifeEvents": [{"id": "ev1", "summary": "E2", "delta": 9}]}})[0], 200)

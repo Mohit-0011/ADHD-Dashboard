@@ -805,12 +805,10 @@
           <div class="tr-month-collapse ${isExp?'is-open':''}" style="display:${isExp?'block':'none'};"><div style="padding-top:6px;"><div class="tr-month-grid">${moHtml}</div></div></div>
         </div>`;
       const upd = (next) => {
-        window.PlannerModules?.recordUndo?.(`Tracker ${tr.name}`);
         const wasDone = tr.goal > 0 && tr.value >= tr.goal;
         const delta = next - (tr.value || 0);
         tr.value = Math.max(0, next); tr.history = tr.history || {}; tr.history[todayKey] = tr.value;
         const topic = tr.topic || inferTopic(tr.name);
-        if (delta > 0) window.PlannerModules?.bumpGoalForTopic?.(topic, 5, tr.goalId);
         if (!wasDone && tr.goal > 0 && tr.value >= tr.goal) addLifeEvent(topic, 'effort', `Hit daily ${tr.name} goal!`, 25);
         saveAndLog('tracker', 'update', `${tr.name}: ${tr.value}/${tr.goal} ${tr.unit}`);
         renderTrackers(); renderHeroStats(); window.PlannerModules?.renderLifeOS?.();
@@ -855,7 +853,6 @@
         goal: Math.max(1, Number(fd.get('goal')) || 10), step: Math.max(1, Number(fd.get('step')) || 1),
       };
       if (!p.name) return;
-      window.PlannerModules?.recordUndo?.(`${ex ? 'Edit' : 'Add'} tracker ${p.name}`);
       if (ex) Object.assign(ex, p); else state.trackers.push({ id: `tr_${Date.now()}`, value: 0, history: {}, ...p });
       saveAndLog('tracker', ex ? 'edit' : 'add', `${ex ? 'Edited' : 'Added'} tracker "${p.name}" (${p.topic})`);
       renderTrackers(); window.PlannerModules?.renderLifeOS?.(); closeModal();
@@ -1001,10 +998,8 @@
       </div>`).join('');
     grid.querySelectorAll('.habit-tile').forEach((tile) => tile.addEventListener('click', () => {
       const h = state.habits.find((x) => x.id === tile.dataset.hid); if (!h) return;
-      window.PlannerModules?.recordUndo?.(`Habit ${h.name}`);
       h.days[tIdx] = 1; h.streak = (h.streak || 0) + 1;
       const topic = h.topic || inferTopic(h.name);
-      window.PlannerModules?.bumpGoalForTopic?.(topic, 8, h.goalId);
       addLifeEvent(topic, 'effort', `Completed habit: ${h.name} (${h.streak}d streak)`, 15);
       saveAndLog('habit', 'check', `Completed habit "${h.name}"`);
       renderHabits(); renderHeroStats(); renderLoggedTodayTray(); window.PlannerModules?.renderLifeOS?.();
@@ -1544,7 +1539,6 @@
         e.preventDefault(); const fd = new FormData(e.target);
         const topic = String(fd.get('topic') || 'health');
         const name = String(fd.get('n')).trim(); if (!name) return;
-        window.PlannerModules?.recordUndo?.(`Add habit ${name}`);
         state.habits.push({ id:`h_${Date.now()}`, name, goal:String(fd.get('g')), icon:String(fd.get('i')), topic, goalId:String(fd.get('goalId')||''), tint:'#e0f2fe', color:'#0ea5e9', streak:0, days:[0,0,0,0,0,0,0] });
         saveAndLog('habit','add',`Added habit "${name}" (${topic})`);
         renderHabits(); window.PlannerModules?.renderLifeOS?.(); closeModal();

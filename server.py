@@ -1395,8 +1395,6 @@ class PlannerHandler(SimpleHTTPRequestHandler):
                 return self._send_json(resp, 200, extra_headers=headers)
 
             if path == "/api/v1/auth/refresh":
-                if not self._check_rate_limit("auth_refresh", 30, 60):
-                    return
                 rt = str(body.get("refreshToken") or "").strip()
                 if not rt:
                     return self._send_json({"ok": False, "error": "Refresh token required."}, 400)
@@ -1679,7 +1677,8 @@ class PlannerHandler(SimpleHTTPRequestHandler):
                     try:
                         conn.execute("DELETE FROM why_quotes WHERE user_id=?", (uid,))
                         for q in quotes:
-                            qid = f"{uid}_{q.get('id') or uuid.uuid4().hex[:8]}"
+                            raw_qid = str(q.get("id") or uuid.uuid4().hex[:8])
+                            qid = raw_qid if raw_qid.startswith(f"{uid}_") else f"{uid}_{raw_qid}"
                             conn.execute(
                                 "INSERT INTO why_quotes (id, user_id, quote, anchor, last_shown_date, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                                 (qid, uid, str(q.get("quote", ""))[:500], str(q.get("anchor", ""))[:120], str(q.get("lastShownDate", ""))[:32], str(q.get("createdAt") or now)),

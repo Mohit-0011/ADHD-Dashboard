@@ -110,9 +110,25 @@ test('Streak bonus, negative slip, milestone bonus, and reversible correction lo
 
   // Reverting an OLDER tracker update when a newer one exists subtracts only the reverted delta!
   const tev1 = E.recordTrackerUpdate(tree, tr.id, 5, { dateKey: '2026-12-24', now: '2026-12-24T11:00:00Z' }); // +3 (2 -> 5)
-  E.recordTrackerUpdate(tree, tr.id, 8, { dateKey: '2026-12-24', now: '2026-12-24T11:05:00Z' }); // +3 (5 -> 8)
+  const tev2 = E.recordTrackerUpdate(tree, tr.id, 8, { dateKey: '2026-12-24', now: '2026-12-24T11:05:00Z' }); // +3 (5 -> 8)
   E.revertEvent(tree, tev1.id, { now: '2026-12-24T11:10:00Z' });
   assert.strictEqual(tr.currentValue, 5); // 8 - 3 = 5, NOT reset to 2!
+  // Double revert in chronological order restores starting value 2
+  E.revertEvent(tree, tev2.id, { now: '2026-12-24T11:12:00Z' });
+  assert.strictEqual(tr.currentValue, 2);
+
+  // Two same-day updates with identical timestamp revert cleanly by delta
+  const sameTs1 = E.recordTrackerUpdate(tree, tr.id, 6, { dateKey: '2026-12-24', now: '2026-12-24T12:00:00Z' }); // +4 (2 -> 6)
+  E.recordTrackerUpdate(tree, tr.id, 9, { dateKey: '2026-12-24', now: '2026-12-24T12:00:00Z' }); // +3 (6 -> 9)
+  E.revertEvent(tree, sameTs1.id, { now: '2026-12-24T12:01:00Z' });
+  assert.strictEqual(tr.currentValue, 5); // 9 - 4 = 5!
+
+  // Reverting yesterday's update must NOT overwrite today's currentValue
+  const yEv = E.recordTrackerUpdate(tree, tr.id, 4, { dateKey: '2026-12-23', now: '2026-12-23T10:00:00Z' });
+  tr.currentValue = 10;
+  tr.trackerHistory['2026-12-24'] = 10;
+  E.revertEvent(tree, yEv.id, { now: '2026-12-24T13:00:00Z' });
+  assert.strictEqual(tr.currentValue, 10);
 
   // Negative slip deducts
   const sev = E.recordHabitAction(tree, neg.id, 'slip', { dateKey: '2026-12-24', now: '2026-12-24T11:00:00Z' });
