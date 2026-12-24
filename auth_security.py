@@ -219,29 +219,40 @@ def verify_file_token(secret: str, file_id: str, user_id: str, token: str) -> bo
 
 
 class RateLimiter:
-    """Thread-safe sliding window rate limiter keyed by (bucket, client_key)."""
+    """Thread-safe sliding window rate limiter keyed by (bucket, client_key) with stale-key eviction."""
 
     def __init__(self):
         self._lock = threading.Lock()
-        self._hits: dict[tuple[str, str], deque] = {}
+        self._hits: dict[tuple[str, str], tuple[deque, float]] = {}
+        self._calls = 0
 
     def allow(self, bucket: str, key: str, limit: int, window_seconds: int) -> tuple[bool, int]:
         now = time.monotonic()
         cutoff = now - window_seconds
         full_key = (bucket, key)
         with self._lock:
-            q = self._hits.setdefault(full_key, deque())
+            self._calls += 1
+            if self._calls % 500 == 0:
+                stale = [k for k, (dq, exp) in self._hits.items() if not dq or exp <= now]
+                for k in stale:
+                    del self._hits[k]
+            q, _ = self._hits.get(full_key, (None, 0.0))
+            if q is None:
+                q = deque()
             while q and q[0] <= cutoff:
                 q.popleft()
             if len(q) >= limit:
                 retry_after = max(1, int(window_seconds - (now - q[0])))
+                self._hits[full_key] = (q, now + window_seconds)
                 return False, retry_after
             q.append(now)
+            self._hits[full_key] = (q, now + window_seconds)
             return True, 0
 
     def reset(self):
         with self._lock:
             self._hits.clear()
+            self._calls = 0
 
 
 class EmailService:

@@ -78,8 +78,7 @@
 
   function trendCls(d) { return d > 0 ? 'pos' : d < 0 ? 'neg' : 'flat'; }
 
-  function sectorHistory(tree, secId) {
-    const series = E.buildJourneySeries(tree, activeRange);
+  function sectorHistory(tree, secId, series) {
     return series.points.map((p) => {
       const evs = (p.events || []).filter((e) => e.nodeId === secId || E.getAncestors(tree, e.nodeId).some((a) => a.id === secId));
       return evs.reduce((s, e) => s + (e.rawDelta || 0), 0);
@@ -204,7 +203,7 @@
   }
 
   /* ---------- 1. HERO + SCOREBOARD + SECTORS STRIP ---------- */
-  function renderHero(host, tree, ov, state) {
+  function renderHero(host, tree, ov, state, series) {
     const hr = new Date().getHours();
     const greet = hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
     const name = state.userName || 'Friend';
@@ -213,7 +212,6 @@
       ? `“${quotes[(new Date().getDate() + (state.whyRotationOffset || 0)) % quotes.length].quote}”`
       : 'A little progress each day compounds into a different life.';
     const dateStr = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-    const series = E.buildJourneySeries(tree, activeRange);
     const sparkVals = series.points.map((p) => p.score);
     const ng = ov.nextGoal;
     const avatarUrl = window.LifeOSAuth?.getUser?.()?.profile?.avatarUrl || '';
@@ -350,7 +348,7 @@
                   <span class="lo-sec-name">${esc(s.node.title)}</span>
                   <span class="lo-sec-plus" data-add-parent="${esc(s.node.id)}" data-add-type="goal" title="Add goal">+</span>
                 </div>
-                ${sparkSvg(sectorHistory(tree, s.node.id), s.node.polarity === 'negative' ? '#fb7185' : (s.node.color || '#34d399'), 'lo-sec-spark')}
+                ${sparkSvg(sectorHistory(tree, s.node.id, series), s.node.polarity === 'negative' ? '#fb7185' : (s.node.color || '#34d399'), 'lo-sec-spark')}
                 <div class="lo-sec-bar"><i style="width:${s.metrics.hasData ? s.metrics.progress : 0}%"></i></div>
               </button>`).join('')}
             <button type="button" class="lo-sector-card lo-sector-add" id="loAddSectorBtn">+ Sector</button>
@@ -400,8 +398,7 @@
   }
 
   /* ---------- 2. LIFE JOURNEY CHART (Multi-color + Future Milestones + Time Selector) ---------- */
-  function renderJourney(host, tree) {
-    const series = E.buildJourneySeries(tree, activeRange);
+  function renderJourney(host, tree, series) {
     const past = series.points;
     const future = series.futurePoints;
     const all = [...past, ...future];
@@ -1132,8 +1129,9 @@
       journeyHost = $('#loJourneyHost', mount);
       hierHost = $('#loHierHost', mount);
     }
-    renderHero(heroHost, tree, ov, state);
-    renderJourney(journeyHost, tree);
+    const series = E.buildJourneySeries(tree, activeRange);
+    renderHero(heroHost, tree, ov, state, series);
+    renderJourney(journeyHost, tree, series);
     renderHierarchy(hierHost, tree);
   }
 

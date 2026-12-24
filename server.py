@@ -73,7 +73,7 @@ COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "false").lower() == "true" or AP
 SESSION_TTL_HOURS = int(os.environ.get("SESSION_TTL_HOURS", "168"))
 REFRESH_TTL_DAYS = int(os.environ.get("REFRESH_TTL_DAYS", "30"))
 ALLOW_LOCAL_CLAIM = os.environ.get("ALLOW_LOCAL_CLAIM", "true" if APP_ENV != "production" else "false").lower() == "true"
-DEV_RETURN_TOKEN_PREVIEW = os.environ.get("DEV_RETURN_TOKEN_PREVIEW", "true" if APP_ENV != "production" else "false").lower() == "true"
+DEV_RETURN_TOKEN_PREVIEW = (APP_ENV == "development") and (os.environ.get("DEV_RETURN_TOKEN_PREVIEW", "false").lower() == "true")
 CORS_ALLOWED_ORIGINS = {
     o.strip().rstrip("/")
     for o in os.environ.get("CORS_ALLOWED_ORIGINS", "http://127.0.0.1:8765,http://localhost:8765").split(",")
@@ -110,7 +110,6 @@ def get_conn():
     conn = sqlite3.connect(str(DB_FILE), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
 
@@ -128,6 +127,7 @@ def init_db():
     with DB_LOCK:
         conn = get_conn()
         try:
+            conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(schema_sql)
             # Safe additive migrations for existing v9/v10 databases
             _ensure_column(conn, "users", "password_hash", "TEXT")
@@ -136,6 +136,7 @@ def init_db():
             _ensure_column(conn, "users", "status", "TEXT NOT NULL DEFAULT 'active'")
             _ensure_column(conn, "users", "failed_login_count", "INTEGER NOT NULL DEFAULT 0")
             _ensure_column(conn, "users", "locked_until", "TEXT")
+            _ensure_column(conn, "user_sessions", "refresh_expires_at", "TEXT")
             _ensure_column(conn, "workspace_state", "revision", "INTEGER NOT NULL DEFAULT 1")
             _ensure_column(conn, "journal_entries", "image_file_id", "TEXT")
 
@@ -270,18 +271,19 @@ def create_session(user_id: str, client_type: str, ip: str, user_agent: str):
     sid = f"ses_{uuid.uuid4().hex[:12]}"
     now = utc_now_iso()
     exp_iso = future_iso(hours=SESSION_TTL_HOURS) if client_type == "web" else future_iso(hours=2)
+    ref_exp_iso = future_iso(days=REFRESH_TTL_DAYS)
     dev_label = parse_device_label(user_agent, client_type)
     with DB_LOCK:
         conn = get_conn()
         try:
             conn.execute(
                 """INSERT INTO user_sessions
-                   (id, user_id, token_hash, refresh_token_hash, csrf_token, client_type, device_label, ip_prefix, user_agent, created_at, last_used_at, expires_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   (id, user_id, token_hash, refresh_token_hash, csrf_token, client_type, device_label, ip_prefix, user_agent, created_at, last_used_at, expires_at, refresh_expires_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     sid, user_id, hash_token(raw_access), hash_token(raw_refresh), csrf_token,
                     client_type, dev_label, mask_ip(ip), str(user_agent or "")[:240],
-                    now, now, exp_iso,
+                    now, now, exp_iso, ref_exp_iso,
                 ),
             )
             conn.commit()
@@ -423,22 +425,26 @@ def db_put_workspace(user_id: str, state: dict, expected_revision: int | None = 
                     "UPDATE workspace_state SET state_json=?, revision=?, updated_at=? WHERE user_id=?",
                     (raw, new_rev, now, user_id),
                 )
-            # Keep life_events table synchronized strictly for this user_id
-            conn.execute("DELETE FROM life_events WHERE user_id=?", (user_id,))
-            for ev in (state.get("lifeEvents") or []):
-                conn.execute(
-                    "INSERT OR REPLACE INTO life_events (id, user_id, area, event_type, summary, delta, event_time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (
-                        f"{user_id[:6]}_{ev.get('id') or uuid.uuid4().hex[:8]}",
-                        user_id,
-                        str(ev.get("area", "life"))[:32],
-                        str(ev.get("type", "effort"))[:32],
-                        str(ev.get("summary", ""))[:240],
-                        int(ev.get("delta") or 0),
-                        str(ev.get("time", ""))[:24],
-                        str(ev.get("timestamp") or now),
-                    ),
-                )
+            # Keep life_events table synchronized only when lifeEvents actually changed
+            new_events = state.get("lifeEvents") or []
+            prev_events = json.loads(cur["state_json"]).get("lifeEvents") if cur else None
+            if prev_events != new_events:
+                conn.execute("DELETE FROM life_events WHERE user_id=?", (user_id,))
+                for ev in new_events:
+                    ev_id = str(ev.get("id") or uuid.uuid4().hex[:8])
+                    conn.execute(
+                        "INSERT OR REPLACE INTO life_events (id, user_id, area, event_type, summary, delta, event_time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            f"{user_id}_{ev_id}",
+                            user_id,
+                            str(ev.get("area", "life"))[:32],
+                            str(ev.get("type", "effort"))[:32],
+                            str(ev.get("summary", ""))[:240],
+                            int(ev.get("delta") or 0),
+                            str(ev.get("time", ""))[:24],
+                            str(ev.get("timestamp") or now),
+                        ),
+                    )
             conn.commit()
             return True, {"revision": new_rev, "updatedAt": now}
         finally:
@@ -464,14 +470,15 @@ def db_get_logs(user_id: str, category=None, limit=5000):
         try:
             if category and category != "all":
                 rows = conn.execute(
-                    "SELECT * FROM activity_logs WHERE user_id=? AND category=? ORDER BY timestamp ASC LIMIT ?",
+                    "SELECT * FROM activity_logs WHERE user_id=? AND category=? ORDER BY timestamp DESC LIMIT ?",
                     (user_id, category, limit),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT * FROM activity_logs WHERE user_id=? ORDER BY timestamp ASC LIMIT ?",
+                    "SELECT * FROM activity_logs WHERE user_id=? ORDER BY timestamp DESC LIMIT ?",
                     (user_id, limit),
                 ).fetchall()
+            rows = list(reversed(rows))
             return [{
                 "id": r["id"], "timestamp": r["timestamp"], "localTime": r["local_time"] or "",
                 "category": r["category"], "action": r["action"], "summary": r["summary"],
@@ -549,7 +556,8 @@ def save_private_image(user_id: str, data_url: str, filename: str, purpose: str 
     fid = f"fil_{uuid.uuid4().hex[:12]}"
     storage_key = f"{uuid.uuid4().hex}{ext}"
     PRIVATE_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-    (PRIVATE_STORAGE_DIR / storage_key).write_bytes(raw)
+    disk_path = PRIVATE_STORAGE_DIR / storage_key
+    disk_path.write_bytes(raw)
     sha = hashlib.sha256(raw).hexdigest()
     safe_orig = re.sub(r"[^A-Za-z0-9._\-]", "_", Path(filename or "upload" + ext).name)[:80]
     with DB_LOCK:
@@ -561,6 +569,13 @@ def save_private_image(user_id: str, data_url: str, filename: str, purpose: str 
                 (fid, user_id, storage_key, safe_orig, mime, len(raw), sha, purpose, utc_now_iso()),
             )
             conn.commit()
+        except Exception:
+            if disk_path.exists():
+                try:
+                    disk_path.unlink()
+                except Exception:
+                    pass
+            raise
         finally:
             conn.close()
     sig = sign_file_token(SESSION_SECRET, fid, user_id, ttl_seconds=600)
@@ -601,40 +616,48 @@ def db_user_info(user_id: str):
             conn.close()
 
 
+def _csv_safe(val):
+    if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + val
+    return val
+
+
 def build_structured_csv(state, why_quotes, journal_entries=None):
     buf = io.StringIO()
-    writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(CSV_COLUMNS)
+    raw_writer = csv.writer(buf, lineterminator="\n")
+    def write_row(cols):
+        raw_writer.writerow([_csv_safe(c) for c in cols])
+    write_row(CSV_COLUMNS)
     if isinstance(state, dict):
         today = datetime.now().strftime("%Y-%m-%d")
-        writer.writerow(["SETTINGS", "profile", today, state.get("userName", ""), "Profile", "", state.get("sky", "day"), "", "", f"Work {state.get('workStart','09:00')}-{state.get('workEnd','18:00')}", "", "", "", f"AutoTheme={state.get('autoTheme', True)}; Theme={state.get('theme','light')}"])
+        write_row(["SETTINGS", "profile", today, state.get("userName", ""), "Profile", "", state.get("sky", "day"), "", "", f"Work {state.get('workStart','09:00')}-{state.get('workEnd','18:00')}", "", "", "", f"AutoTheme={state.get('autoTheme', True)}; Theme={state.get('theme','light')}"])
         for q in (why_quotes or []):
-            writer.writerow(["WHY_QUOTES", q.get("id", ""), q.get("createdAt", "")[:10], q.get("quote", ""), "Motivation", "", "Active", "", "", "", "", "", "", q.get("anchor", "")])
+            write_row(["WHY_QUOTES", q.get("id", ""), q.get("createdAt", "")[:10], q.get("quote", ""), "Motivation", "", "Active", "", "", "", "", "", "", q.get("anchor", "")])
         for tr in state.get("trackers") or []:
             hist_s = "; ".join(f"{k}:{v}" for k, v in sorted((tr.get("history") or {}).items())[-31:])
-            writer.writerow(["TRACKERS", tr.get("id", ""), today, tr.get("name", ""), tr.get("unit", ""), "", "Active", "", "", f"{tr.get('value',0)}/{tr.get('goal',0)}", "", "", "", hist_s])
+            write_row(["TRACKERS", tr.get("id", ""), today, tr.get("name", ""), tr.get("unit", ""), "", "Active", "", "", f"{tr.get('value',0)}/{tr.get('goal',0)}", "", "", "", hist_s])
         for t in state.get("tasks") or []:
-            writer.writerow(["TASKS", t.get("id", ""), today, t.get("title", ""), t.get("cat", "Work"), t.get("priority", ""), "Done" if t.get("done") else "Open", t.get("approxMins", t.get("mins", 30)), t.get("dueDate", ""), (t.get("quadrant") or "").upper(), "", "", "", t.get("note", "")])
+            write_row(["TASKS", t.get("id", ""), today, t.get("title", ""), t.get("cat", "Work"), t.get("priority", ""), "Done" if t.get("done") else "Open", t.get("approxMins", t.get("mins", 30)), t.get("dueDate", ""), (t.get("quadrant") or "").upper(), "", "", "", t.get("note", "")])
         for d in state.get("deadlines") or []:
-            writer.writerow(["DEADLINES", d.get("id", ""), d.get("createdAt", "")[:10], d.get("title", ""), d.get("cat", ""), d.get("priority", "high"), "Done" if d.get("done") else "Open", "", d.get("dueDate", ""), "", "", "", "", d.get("notes", "")])
+            write_row(["DEADLINES", d.get("id", ""), d.get("createdAt", "")[:10], d.get("title", ""), d.get("cat", ""), d.get("priority", "high"), "Done" if d.get("done") else "Open", "", d.get("dueDate", ""), "", "", "", "", d.get("notes", "")])
         for b in state.get("blocks") or []:
-            writer.writerow(["TIMELINE_BLOCKS", b.get("id", ""), b.get("date", today), b.get("title", ""), b.get("tag", "Schedule"), "", "Done" if b.get("done") else "Planned", round(float(b.get("dur", 1)) * 60), f"{b.get('start',0)}h", "", "", "", "", b.get("note", "")])
+            write_row(["TIMELINE_BLOCKS", b.get("id", ""), b.get("date", today), b.get("title", ""), b.get("tag", "Schedule"), "", "Done" if b.get("done") else "Planned", round(float(b.get("dur", 1)) * 60), f"{b.get('start',0)}h", "", "", "", "", b.get("note", "")])
         for ps in state.get("pomodoroSessions") or []:
-            writer.writerow(["POMODORO_SESSIONS", ps.get("id", ""), (ps.get("completedAt") or "")[:10], ps.get("taskTitle", ""), ps.get("phase", ""), "", ps.get("status", "completed"), ps.get("minutes", 30), "", "", "", "", "", ps.get("completedAt", "")])
+            write_row(["POMODORO_SESSIONS", ps.get("id", ""), (ps.get("completedAt") or "")[:10], ps.get("taskTitle", ""), ps.get("phase", ""), "", ps.get("status", "completed"), ps.get("minutes", 30), "", "", "", "", "", ps.get("completedAt", "")])
         for dk, e in sorted((state.get("moodMap") or {}).items()):
-            writer.writerow(["MOOD_HEATMAP", dk, dk, f"Mood {e.get('score',0)}/6", "Mood", "", "", e.get("focusMins", 0), "", e.get("score", 0), "", "", "", e.get("note", "")])
+            write_row(["MOOD_HEATMAP", dk, dk, f"Mood {e.get('score',0)}/6", "Mood", "", "", e.get("focusMins", 0), "", e.get("score", 0), "", "", "", e.get("note", "")])
         for a in state.get("lifeAreas") or []:
-            writer.writerow(["LIFE_AREAS", a.get("id", ""), a.get("updatedAt", ""), a.get("name", ""), "Life Quality", "", "", "", "", f"{a.get('score',0)}", "", "", "", a.get("nextAction", "")])
+            write_row(["LIFE_AREAS", a.get("id", ""), a.get("updatedAt", ""), a.get("name", ""), "Life Quality", "", "", "", "", f"{a.get('score',0)}", "", "", "", a.get("nextAction", "")])
         for g in state.get("lifeGoals") or []:
-            writer.writerow(["LONG_TERM_GOALS", g.get("id", ""), g.get("targetDate", ""), g.get("title", ""), g.get("area", ""), "", "Done" if g.get("done") else "Active", "", g.get("targetDate", ""), f"{g.get('progress',0)}%", "", "", "", ""])
+            write_row(["LONG_TERM_GOALS", g.get("id", ""), g.get("targetDate", ""), g.get("title", ""), g.get("area", ""), "", "Done" if g.get("done") else "Active", "", g.get("targetDate", ""), f"{g.get('progress',0)}%", "", "", "", ""])
         for gr in state.get("gratitudeEntries") or []:
-            writer.writerow(["GRATITUDE", gr.get("id", ""), gr.get("date", today), gr.get("text", ""), "Gratitude", "", "Saved", "", "", "", "", "", "", gr.get("prompt", "")])
+            write_row(["GRATITUDE", gr.get("id", ""), gr.get("date", today), gr.get("text", ""), "Gratitude", "", "Saved", "", "", "", "", "", "", gr.get("prompt", "")])
         for ev in state.get("lifeEvents") or []:
-            writer.writerow(["LIFE_EVENTS", ev.get("id", ""), (ev.get("timestamp") or "")[:10], ev.get("summary", ""), ev.get("area", ""), ev.get("type", ""), "Logged", "", "", f"{ev.get('delta',0):+d} pts", "", "", "", ev.get("time", "")])
+            write_row(["LIFE_EVENTS", ev.get("id", ""), (ev.get("timestamp") or "")[:10], ev.get("summary", ""), ev.get("area", ""), ev.get("type", ""), "Logged", "", "", f"{ev.get('delta',0):+d} pts", "", "", "", ev.get("time", "")])
         for n in state.get("notes") or []:
-            writer.writerow(["NOTES", n.get("id", ""), today, n.get("text", ""), "Quick Note", "", "", "", "", "", "", "", "", n.get("time", "")])
+            write_row(["NOTES", n.get("id", ""), today, n.get("text", ""), "Quick Note", "", "", "", "", "", "", "", "", n.get("time", "")])
     for je in (journal_entries or []):
-        writer.writerow(["JOURNAL", je.get("id", ""), je.get("date", ""), je.get("whatHappened", ""), je.get("happyStatus", ""), je.get("dayRating", ""), je.get("noFap", ""), "", "", "", "", je.get("mistakes", ""), je.get("prabhuKiMaya", ""), f"Learned={je.get('learned','')}; Change={je.get('needsChange','')}; Remember={je.get('remember','')}"])
+        write_row(["JOURNAL", je.get("id", ""), je.get("date", ""), je.get("whatHappened", ""), je.get("happyStatus", ""), je.get("dayRating", ""), je.get("noFap", ""), "", "", "", "", je.get("mistakes", ""), je.get("prabhuKiMaya", ""), f"Learned={je.get('learned','')}; Change={je.get('needsChange','')}; Remember={je.get('remember','')}"])
     return buf.getvalue()
 
 
@@ -936,11 +959,11 @@ class PlannerHandler(SimpleHTTPRequestHandler):
             return False
         return True
 
-    def _read_body_json(self):
+    def _read_body_json(self, max_bytes: int = MAX_BODY_BYTES):
         length = int(self.headers.get("Content-Length", "0"))
         if length <= 0:
             return {}
-        if length > MAX_BODY_BYTES:
+        if length > max_bytes:
             raise ValueError("Request payload exceeds size limit.")
         raw = self.rfile.read(length).decode("utf-8").strip()
         return json.loads(raw) if raw else {}
@@ -979,8 +1002,17 @@ class PlannerHandler(SimpleHTTPRequestHandler):
                 ).fetchone()
                 if not row or row["user_status"] != "active" or is_expired(row["expires_at"]):
                     return None
-                conn.execute("UPDATE user_sessions SET last_used_at=? WHERE id=?", (utc_now_iso(), row["id"]))
-                conn.commit()
+                # Throttle last_used_at writes to avoid write-locking SQLite on every read request
+                try:
+                    last_dt = datetime.fromisoformat(row["last_used_at"])
+                    if last_dt.tzinfo is None:
+                        last_dt = last_dt.replace(tzinfo=timezone.utc)
+                    stale = (utc_now() - last_dt) >= timedelta(minutes=5)
+                except Exception:
+                    stale = True
+                if stale:
+                    conn.execute("UPDATE user_sessions SET last_used_at=? WHERE id=?", (utc_now_iso(), row["id"]))
+                    conn.commit()
                 return {
                     "sessionId": row["id"],
                     "userId": row["user_id"],
@@ -1223,10 +1255,33 @@ class PlannerHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path, _ = _normalize_api_path(parsed.path)
-        try:
-            body = self._read_body_json()
-        except Exception as exc:
-            return self._send_json({"ok": False, "error": str(exc)}, 400)
+        public_auth_paths = {
+            "/api/v1/auth/register",
+            "/api/v1/auth/login",
+            "/api/v1/auth/refresh",
+            "/api/v1/auth/verify-email",
+            "/api/v1/auth/forgot-password",
+            "/api/v1/auth/reset-password",
+            "/api/v1/auth/confirm-email-change",
+        }
+        if path in public_auth_paths:
+            if not self._check_rate_limit(f"pub_{path}", 30, 60):
+                return
+            try:
+                body = self._read_body_json(max_bytes=16 * 1024)
+            except Exception as exc:
+                return self._send_json({"ok": False, "error": str(exc)}, 400)
+        else:
+            if not self._check_rate_limit("api_write", 120, 60):
+                return
+            auth = self._require_auth(require_csrf=True)
+            if not auth:
+                return
+            uid = auth["userId"]
+            try:
+                body = self._read_body_json()
+            except Exception as exc:
+                return self._send_json({"ok": False, "error": str(exc)}, 400)
 
         try:
             # ---------- Public Auth Endpoints ----------
@@ -1350,18 +1405,27 @@ class PlannerHandler(SimpleHTTPRequestHandler):
                     conn = get_conn()
                     try:
                         row = conn.execute(
-                            "SELECT id, user_id, client_type FROM user_sessions WHERE refresh_token_hash=? AND revoked_at IS NULL",
+                            """SELECT s.id, s.user_id, s.client_type, s.refresh_expires_at, s.created_at, u.status AS user_status
+                               FROM user_sessions s
+                               JOIN users u ON u.id = s.user_id
+                               WHERE s.refresh_token_hash=? AND s.revoked_at IS NULL""",
                             (rth,),
                         ).fetchone()
-                        if not row:
+                        if not row or row["user_status"] != "active":
                             return self._send_json({"ok": False, "error": "Invalid or revoked refresh token."}, 401)
+                        ref_exp = row["refresh_expires_at"]
+                        if not ref_exp:
+                            ref_exp = (datetime.fromisoformat(row["created_at"]) + timedelta(days=REFRESH_TTL_DAYS)).isoformat()
+                        if is_expired(ref_exp):
+                            return self._send_json({"ok": False, "error": "Refresh token expired. Please sign in again."}, 401)
                         # Rotate token pair
                         new_acc = new_token(32)
                         new_ref = new_token(36)
                         new_exp = future_iso(hours=2)
+                        new_ref_exp = future_iso(days=REFRESH_TTL_DAYS)
                         conn.execute(
-                            "UPDATE user_sessions SET token_hash=?, refresh_token_hash=?, last_used_at=?, expires_at=? WHERE id=?",
-                            (hash_token(new_acc), hash_token(new_ref), utc_now_iso(), new_exp, row["id"]),
+                            "UPDATE user_sessions SET token_hash=?, refresh_token_hash=?, last_used_at=?, expires_at=?, refresh_expires_at=? WHERE id=?",
+                            (hash_token(new_acc), hash_token(new_ref), utc_now_iso(), new_exp, new_ref_exp, row["id"]),
                         )
                         conn.commit()
                     finally:
@@ -1459,12 +1523,6 @@ class PlannerHandler(SimpleHTTPRequestHandler):
                 return self._send_json({"ok": True, "message": "Email updated and verified."})
 
             # ---------- Protected Endpoints ----------
-            if not self._check_rate_limit("api_write", 120, 60):
-                return
-            auth = self._require_auth(require_csrf=True)
-            if not auth:
-                return
-            uid = auth["userId"]
 
             if path == "/api/v1/auth/logout":
                 with DB_LOCK:
@@ -1596,7 +1654,7 @@ class PlannerHandler(SimpleHTTPRequestHandler):
                     try:
                         conn.execute(
                             "INSERT OR REPLACE INTO activity_logs (id, user_id, timestamp, local_time, category, action, summary, details_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                            (f"{uid[:6]}_{eid}" if not str(eid).startswith(uid[:6]) else eid, uid, ts, str(body.get("localTime", ""))[:64], str(body.get("category", "system"))[:32], str(body.get("action", "event"))[:32], str(body.get("summary", ""))[:300], json.dumps(body.get("details") or {})),
+                            (f"{uid}_{eid}" if not str(eid).startswith(uid + "_") else eid, uid, ts, str(body.get("localTime", ""))[:64], str(body.get("category", "system"))[:32], str(body.get("action", "event"))[:32], str(body.get("summary", ""))[:300], json.dumps(body.get("details") or {})),
                         )
                         conn.commit()
                     finally:
@@ -1621,7 +1679,7 @@ class PlannerHandler(SimpleHTTPRequestHandler):
                     try:
                         conn.execute("DELETE FROM why_quotes WHERE user_id=?", (uid,))
                         for q in quotes:
-                            qid = f"{uid[:6]}_{q.get('id') or uuid.uuid4().hex[:8]}"
+                            qid = f"{uid}_{q.get('id') or uuid.uuid4().hex[:8]}"
                             conn.execute(
                                 "INSERT INTO why_quotes (id, user_id, quote, anchor, last_shown_date, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                                 (qid, uid, str(q.get("quote", ""))[:500], str(q.get("anchor", ""))[:120], str(q.get("lastShownDate", ""))[:32], str(q.get("createdAt") or now)),
@@ -1800,8 +1858,10 @@ class PlannerHandler(SimpleHTTPRequestHandler):
                     compass = str(body.get("compassMode", cur["compass_mode"]))
                     if compass not in ("auto", "day", "dawn", "dusk", "night", "rain", "snow"):
                         compass = cur["compass_mode"]
-                    ws = str(body.get("workStart", cur["work_start"]))[:5]
-                    we = str(body.get("workEnd", cur["work_end"]))[:5]
+                    ws = str(body.get("workStart", cur["work_start"])).strip()
+                    we = str(body.get("workEnd", cur["work_end"])).strip()
+                    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", ws) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", we):
+                        return self._send_json({"ok": False, "error": "workStart and workEnd must use HH:MM (24-hour) format."}, 400)
                     notif = 1 if body.get("notificationsEnabled", bool(cur["notifications_enabled"])) else 0
                     extra = body.get("extra") if isinstance(body.get("extra"), dict) else json.loads(cur["prefs_json"] or "{}")
                     conn.execute(

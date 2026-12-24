@@ -108,6 +108,12 @@ test('Streak bonus, negative slip, milestone bonus, and reversible correction lo
   assert.strictEqual(tr.currentValue, 2);
   assert.strictEqual(E.computeNodeMetrics(tree, s.id, { now: '2026-12-24T10:06:00Z' }).trend, 0);
 
+  // Reverting an OLDER tracker update when a newer one exists subtracts only the reverted delta!
+  const tev1 = E.recordTrackerUpdate(tree, tr.id, 5, { dateKey: '2026-12-24', now: '2026-12-24T11:00:00Z' }); // +3 (2 -> 5)
+  E.recordTrackerUpdate(tree, tr.id, 8, { dateKey: '2026-12-24', now: '2026-12-24T11:05:00Z' }); // +3 (5 -> 8)
+  E.revertEvent(tree, tev1.id, { now: '2026-12-24T11:10:00Z' });
+  assert.strictEqual(tr.currentValue, 5); // 8 - 3 = 5, NOT reset to 2!
+
   // Negative slip deducts
   const sev = E.recordHabitAction(tree, neg.id, 'slip', { dateKey: '2026-12-24', now: '2026-12-24T11:00:00Z' });
   assert.strictEqual(sev.rawDelta, -40);
