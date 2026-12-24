@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life OS — Profile, Security &amp; Account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c101b;
+      --card: rgba(20, 26, 44, 0.88);
+      --border: rgba(180, 205, 255, 0.14);
+      --text: #eef3ff;
+      --muted: #98a8ca;
+      --accent: #34d399;
+      --sky: #38bdf8;
+      --danger: #fb7185;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgba(125,165,245,0.28) transparent; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--sans); padding: 24px clamp(14px, 4vw, 48px) 64px; }
+    .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header, .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px 22px;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.28);
+    }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { font-family: var(--serif); font-size: 34px; font-weight: 400; margin: 0; line-height: 1; }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 12px; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
+      border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 700;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #052e16; }
+    .btn.danger { background: rgba(251,113,133,0.14); border-color: rgba(251,113,133,0.4); color: #fecdd3; }
+    .sync-pill {
+      font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 99px;
+      background: rgba(52,211,153,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.3);
+    }
+    .sync-pill.saving { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.3); }
+    .sync-pill.error { background: rgba(251,113,133,0.16); color: #fda4af; border-color: rgba(251,113,133,0.35); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    input, textarea, select {
+      border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.06);
+      color: var(--text); padding: 9px 11px; font-size: 13px; font-family: inherit; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--sky); }
+    .avatar-row { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+    .avatar {
+      width: 68px; height: 68px; border-radius: 999px; object-fit: cover;
+      background: linear-gradient(135deg, #34d399, #38bdf8); color: #052e16;
+      display: grid; place-items: center; font-size: 26px; font-weight: 800; border: 2px solid var(--border);
+    }
+    .row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px; margin-bottom: 7px; flex-wrap: wrap;
+    }
+    .badge { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: rgba(56,189,248,0.16); color: #7dd3fc; }
+    .badge.ok { background: rgba(52,211,153,0.16); color: #6ee7b7; }
+    .badge.warn { background: rgba(251,191,36,0.16); color: #fde68a; }
+    .msg { padding: 9px 12px; border-radius: 12px; font-size: 12px; margin-bottom: 10px; }
+    .msg.ok { background: rgba(52,211,153,0.14); color: #bbf7d0; border: 1px solid rgba(52,211,153,0.3); }
+    .msg.err { background: rgba(251,113,133,0.14); color: #fecdd3; border: 1px solid rgba(251,113,133,0.3); }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Account &amp; Security</h1>
+        <div class="sub" id="acctMeta">Loading account...</div>
+      </div>
+      <div class="actions">
+        <span class="sync-pill" id="syncPill">Synced</span>
+        <a class="btn" href="index.html">← Dashboard</a>
+        <a class="btn" href="journal.html">Journal</a>
+        <a class="btn" href="logs.html">Logs</a>
+        <button class="btn danger" id="logoutBtn">Sign Out</button>
+      </div>
+    </header>
+
+    <div id="bannerMsg" class="msg hidden"></div>
+
+    <!-- Profile (autosave!) -->
+    <section class="card">
+      <h2>Profile <small style="font-family:var(--sans);font-size:11px;color:var(--muted);">autosaves to cloud DB</small></h2>
+      <div class="avatar-row">
+        <div id="avatarBox" class="avatar">?</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <label class="btn" style="flex-direction:row;cursor:pointer;">
+            Upload Avatar
+            <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+          </label>
+          <button class="btn" id="removeAvatarBtn" type="button">Remove</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <label>Display Name <input id="pDisplayName" maxlength="60" /></label>
+        <label>Username <input id="pUsername" maxlength="32" placeholder="letters, numbers, _ . -" /></label>
+        <label>Language / Locale <input id="pLocale" maxlength="16" placeholder="en-US" /></label>
+        <label>Timezone <input id="pTimezone" maxlength="64" placeholder="Asia/Kolkata" /></label>
+      </div>
+      <label style="margin-top:12px;">Bio <textarea id="pBio" rows="2" maxlength="300"></textarea></label>
+      <div id="verifyBar" class="row hidden" style="margin-top:12px;">
+        <span>Email not verified yet.</span>
+        <button class="btn primary" id="resendVerifyBtn" type="button">Send Verification Link</button>
+      </div>
+    </section>
+
+    <!-- Preferences (autosave!) -->
+    <section class="card">
+      <h2>Preferences</h2>
+      <div class="grid-2">
+        <label>Theme Mode
+          <select id="prefCompassMode">
+            <option value="auto">Auto (follows clock)</option>
+            <option value="day">Day</option>
+            <option value="dawn">Dawn</option>
+            <option value="dusk">Dusk</option>
+            <option value="night">Night</option>
+            <option value="rain">Rain</option>
+            <option value="snow">Snow</option>
+          </select>
+        </label>
+        <label>Workday Hours
+          <div style="display:flex;gap:8px;">
+            <input id="prefWorkStart" type="time" style="flex:1;" />
+            <input id="prefWorkEnd" type="time" style="flex:1;" />
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Security: Change Password & Email -->
+    <section class="card">
+      <h2>Security</h2>
+      <div class="grid-2">
+        <form id="changePwForm" style="display:flex;flex-direction:column;gap:9px;">
+          <strong style="font-size:13px;">Change Password</strong>
+          <label>Current Password <input type="password" name="currentPassword" required autocomplete="current-password" /></label>
+          <label>New Password (10+ chars) <input type="password" name="newPassword" required minlength="10" autocomplete="new-password" /></label>
+          <button class="btn primary" type="submit" style="width:fit-content;">Update Password</button>
+        </form>
+        <form id="changeEmailForm" style="display:flex;flex-direction:column;gap:9px;">
+          <strong style="font-size:13px;">Change Email</strong>
+          <label>New Email Address <input type="email" name="newEmail" required autocomplete="email" /></label>
+          <label>Confirm Password <input type="password" name="currentPassword" required autocomplete="current-password" /></label>
+          <button class="btn" type="submit" style="width:fit-content;">Send Verification</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Active Sessions -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <h2 style="margin:0;">Active Sessions &amp; Devices</h2>
+        <button class="btn danger" id="logoutAllBtn" type="button">Logout All Devices</button>
+      </div>
+      <div id="sessionsHost"></div>
+    </section>
+
+    <!-- Recent Security Events -->
+    <section class="card">
+      <h2>Security Audit Log</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Time</th><th>Event</th><th>Device</th><th>IP Prefix</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Privacy, Export & Account Deletion -->
+    <section class="card" style="border-color:rgba(251,113,133,0.3);">
+      <h2>Privacy &amp; Data</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <a class="btn primary" href="/api/v1/me/export">Export My Data (.json)</a>
+        <a class="btn" href="/api/v1/export?format=csv">Export CSV</a>
+        <a class="btn" href="/api/v1/openapi.json" target="_blank">OpenAPI Spec ↗</a>
+      </div>
+      <form id="deleteAccountForm" class="row" style="background:rgba(251,113,133,0.08);border-color:rgba(251,113,133,0.28);">
+        <div style="flex:1;min-width:220px;">
+          <strong style="color:#fecdd3;">Delete Account Permanently</strong>
+          <div class="sub">Deletes profile, sessions, workspace, journal, calendar, and private files immediately.</div>
+        </div>
+        <input type="password" name="currentPassword" placeholder="Current password" required style="width:160px;" />
+        <input type="text" name="confirm" placeholder='Type DELETE' required style="width:120px;" />
+        <button class="btn danger" type="submit">Delete Account</button>
+      </form>
+    </section>
+  </div>
+
+  <script src="auth-client.js?v=1.0"></script>
+  <script>
+    (() => {
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      let profileRev = 1;
+      const syncPill = document.getElementById('syncPill');
+      const banner = document.getElementById('bannerMsg');
+      const showMsg = (txt, ok = true) => { banner.textContent = txt; banner.className = `msg ${ok ? 'ok' : 'err'}`; };
+
+      window.LifeOSAuth.onSyncStatus((status, msg) => {
+        syncPill.className = `sync-pill ${status === 'saving' ? 'saving' : status === 'error' || status === 'offline' ? 'error' : ''}`;
+        syncPill.textContent = msg || (status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving...' : 'Synced');
+      });
+
+      function paintAvatar(user) {
+        const box = document.getElementById('avatarBox');
+        if (user.profile?.avatarUrl) {
+          box.outerHTML = `<img id="avatarBox" class="avatar" src="${esc(user.profile.avatarUrl)}" alt="Avatar" />`;
+        } else {
+          const ch = (user.profile?.displayName || user.email || '?')[0].toUpperCase();
+          box.outerHTML = `<div id="avatarBox" class="avatar">${esc(ch)}</div>`;
+        }
+      }
+
+      const profileSaver = window.LifeOSAuth.createAutosaver(async () => {
+        const { ok, status, data } = await window.LifeOSAuth.apiJson('/api/v1/me', {
+          method: 'PATCH',
+          body: {
+            displayName: document.getElementById('pDisplayName').value.trim(),
+            username: document.getElementById('pUsername').value.trim(),
+            locale: document.getElementById('pLocale').value.trim(),
+            timezone: document.getElementById('pTimezone').value.trim(),
+            bio: document.getElementById('pBio').value.trim(),
+            revision: profileRev,
+          },
+        });
+        if (status === 409) {
+          await hydrate();
+          throw Object.assign(new Error('Updated elsewhere — refreshed.'), { retryable: false });
+        }
+        if (!ok) throw Object.assign(new Error(data.error || 'Profile save failed'), { retryable: false });
+        profileRev = data.user.profile.revision;
+      }, 650);
+
+      const prefSaver = window.LifeOSAuth.createAutosaver(async () => {
+        const compassMode = document.getElementById('prefCompassMode').value;
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/me/preferences', {
+          method: 'PATCH',
+          body: {
+            compassMode,
+            autoTheme: compassMode === 'auto',
+            workStart: document.getElementById('prefWorkStart').value || '09:00',
+            workEnd: document.getElementById('prefWorkEnd').value || '18:00',
+          },
+        });
+        if (!ok) throw Object.assign(new Error(data.error || 'Preferences failed'), { retryable: false });
+      }, 500);
+
+      async function loadSecurity() {
+        const [sr, ar] = await Promise.all([
+          window.LifeOSAuth.apiJson('/api/v1/me/sessions'),
+          window.LifeOSAuth.apiJson('/api/v1/me/security-events'),
+        ]);
+        const sh = document.getElementById('sessionsHost');
+        const sessions = sr.data?.sessions || [];
+        sh.innerHTML = sessions.map((s) => `
+          <div class="row">
+            <div>
+              <strong>${esc(s.deviceLabel)}</strong> ${s.isCurrent ? '<span class="badge ok">This device</span>' : ''}
+              <div class="sub">${esc(s.clientType.toUpperCase())} · IP ${esc(s.ipPrefix || 'local')} · Active ${esc(new Date(s.lastUsedAt).toLocaleString())}</div>
+            </div>
+            <button class="btn danger rev-btn" data-id="${esc(s.id)}">${s.isCurrent ? 'Sign Out' : 'Revoke'}</button>
+          </div>`).join('') || '<div class="sub">No active sessions.</div>';
+        sh.querySelectorAll('.rev-btn').forEach((btn) => btn.addEventListener('click', async () => {
+          const { ok } = await window.LifeOSAuth.apiJson('/api/v1/me/sessions/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' });
+          if (ok) {
+            if (sessions.find((x) => x.id === btn.dataset.id)?.isCurrent) location.href = '/auth.html';
+            else loadSecurity();
+          }
+        }));
+        const evs = ar.data?.events || [];
+        document.getElementById('auditBody').innerHTML = evs.map((e) => `
+          <tr>
+            <td>${esc(new Date(e.createdAt).toLocaleString())}</td>
+            <td><span class="badge ${e.severity === 'warn' ? 'warn' : ''}">${esc(e.eventType)}</span></td>
+            <td>${esc(e.deviceLabel || '—')}</td>
+            <td>${esc(e.ipPrefix || '—')}</td>
+          </tr>`).join('') || '<tr><td colspan="4" class="sub">No events yet.</td></tr>';
+      }
+
+      async function hydrate() {
+        const res = await window.LifeOSAuth.loadMe(true);
+        if (!res) return;
+        const u = res.user;
+        profileRev = u.profile.revision;
+        document.getElementById('acctMeta').textContent = `${u.email} · ${u.emailVerified ? 'Verified ✓' : 'Unverified'} · Joined ${new Date(u.createdAt).toLocaleDateString()} · ID ${u.id}`;
+        document.getElementById('pDisplayName').value = u.profile.displayName || '';
+        document.getElementById('pUsername').value = u.profile.username || '';
+        document.getElementById('pLocale').value = u.profile.locale || 'en-US';
+        document.getElementById('pTimezone').value = u.profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        document.getElementById('pBio').value = u.profile.bio || '';
+        document.getElementById('verifyBar').classList.toggle('hidden', u.emailVerified);
+        paintAvatar(u);
+        document.getElementById('prefCompassMode').value = u.preferences.compassMode || 'auto';
+        document.getElementById('prefWorkStart').value = u.preferences.workStart || '09:00';
+        document.getElementById('prefWorkEnd').value = u.preferences.workEnd || '18:00';
+        loadSecurity();
+      }
+
+      ['pDisplayName', 'pUsername', 'pLocale', 'pTimezone', 'pBio'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => profileSaver.schedule());
+      });
+      ['prefCompassMode', 'prefWorkStart', 'prefWorkEnd'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', () => prefSaver.schedule());
+      });
+
+      document.getElementById('avatarInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/me/avatar', {
+            method: 'POST', body: { dataUrl: String(reader.result || ''), filename: file.name },
+          });
+          if (!ok) { showMsg(data.error || 'Avatar upload failed', false); return; }
+          showMsg('Avatar updated privately.'); hydrate();
+        };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('removeAvatarBtn').addEventListener('click', async () => {
+        await window.LifeOSAuth.apiJson('/api/v1/me/avatar', { method: 'DELETE' });
+        showMsg('Avatar removed.'); hydrate();
+      });
+      document.getElementById('resendVerifyBtn').addEventListener('click', async () => {
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/resend-verification', { method: 'POST' });
+        showMsg(data.devVerificationToken ? `Dev verify link: /auth.html?mode=verify&token=${data.devVerificationToken}` : (data.message || data.error), ok);
+      });
+      document.getElementById('changePwForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/me/change-password', {
+          method: 'POST', body: { currentPassword: fd.get('currentPassword'), newPassword: fd.get('newPassword') },
+        });
+        showMsg(ok ? data.message : (data.error || 'Failed'), ok);
+        if (ok) { e.target.reset(); loadSecurity(); }
+      });
+      document.getElementById('changeEmailForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/me/change-email', {
+          method: 'POST', body: { newEmail: fd.get('newEmail'), currentPassword: fd.get('currentPassword') },
+        });
+        const txt = data.devEmailChangeToken ? `${data.message} Dev link: /auth.html?mode=email-change&token=${data.devEmailChangeToken}` : (data.message || data.error);
+        showMsg(txt, ok);
+        if (ok) e.target.reset();
+      });
+      document.getElementById('logoutAllBtn').addEventListener('click', async () => {
+        await window.LifeOSAuth.apiJson('/api/v1/me/logout-all', { method: 'POST' });
+        location.href = '/auth.html';
+      });
+      document.getElementById('logoutBtn').addEventListener('click', () => window.LifeOSAuth.logout());
+      document.getElementById('deleteAccountForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        if (String(fd.get('confirm')).trim() !== 'DELETE') { showMsg('Type DELETE exactly to confirm.', false); return; }
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/me', {
+          method: 'DELETE', body: { currentPassword: fd.get('currentPassword') },
+        });
+        if (!ok) { showMsg(data.error || 'Deletion failed.', false); return; }
+        location.href = '/auth.html';
+      });
+
+      hydrate();
+    })();
+  </script>
+</body>
+</html>

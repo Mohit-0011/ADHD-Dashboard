@@ -1,0 +1,31 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+.secret_key
+*.pem
+*.key
+
+# Private databases, backups & user data (NEVER commit!)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backups/
+private_storage/
+private_outbox/
+uploads/
+
+# Runtime logs & exported personal snapshots
+*.jsonl
+activity-log.jsonl
+dashboard-data.json
+dashboard-records.csv
+why-quotes.json
+
+# Python / OS / editor noise
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

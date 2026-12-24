@@ -1,0 +1,72 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Life OS Centralized API",
+    "version": "1.0.0",
+    "description": "Versioned REST API shared by Life OS Web and future Android clients. Server enforces user_id ownership on every request."
+  },
+  "servers": [{ "url": "/api/v1" }],
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": { "type": "apiKey", "in": "cookie", "name": "lifeos_session" },
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "OpaqueCSPRNG" }
+    }
+  },
+  "security": [{ "cookieAuth": [] }, { "bearerAuth": [] }],
+  "paths": {
+    "/health": { "get": { "summary": "Server status & claim availability", "security": [], "responses": { "200": { "description": "OK" } } } },
+    "/auth/register": { "post": { "summary": "Register account (web cookie or android bearer+refresh)", "security": [], "responses": { "201": { "description": "Created" }, "409": { "description": "Duplicate email" } } } },
+    "/auth/login": { "post": { "summary": "Authenticate with email & password", "security": [], "responses": { "200": { "description": "Authenticated" }, "401": { "description": "Invalid credentials" }, "429": { "description": "Rate limited / locked" } } } },
+    "/auth/refresh": { "post": { "summary": "Rotate Android/API refresh & access tokens", "security": [], "responses": { "200": { "description": "Rotated token pair" }, "401": { "description": "Invalid refresh token" } } } },
+    "/auth/logout": { "post": { "summary": "Revoke current session", "responses": { "200": { "description": "Signed out" } } } },
+    "/auth/verify-email": { "post": { "summary": "Consume single-use email verification token", "security": [], "responses": { "200": { "description": "Verified" } } } },
+    "/auth/forgot-password": { "post": { "summary": "Request single-use password reset token", "security": [], "responses": { "200": { "description": "Generic OK" } } } },
+    "/auth/reset-password": { "post": { "summary": "Reset password and revoke all sessions", "security": [], "responses": { "200": { "description": "Password reset" } } } },
+    "/auth/confirm-email-change": { "post": { "summary": "Confirm pending email change token", "security": [], "responses": { "200": { "description": "Updated" } } } },
+    "/auth/claim-local": { "post": { "summary": "One-time import of unclaimed legacy local data", "responses": { "200": { "description": "Claim result" } } } },
+    "/me": {
+      "get": { "summary": "Get authenticated user, profile, preferences & CSRF token", "responses": { "200": { "description": "OK" } } },
+      "patch": { "summary": "Update profile (optimistic concurrency revision supported)", "responses": { "200": { "description": "Updated" }, "409": { "description": "Revision conflict" } } },
+      "delete": { "summary": "Delete account, files, and all owned data (requires currentPassword)", "responses": { "200": { "description": "Deleted" } } }
+    },
+    "/me/preferences": {
+      "get": { "summary": "Get preferences", "responses": { "200": { "description": "OK" } } },
+      "patch": { "summary": "Update preferences", "responses": { "200": { "description": "Updated" } } }
+    },
+    "/me/avatar": {
+      "post": { "summary": "Upload private avatar image (magic-byte validated)", "responses": { "200": { "description": "Uploaded" } } },
+      "delete": { "summary": "Delete avatar", "responses": { "200": { "description": "Deleted" } } }
+    },
+    "/me/sessions": { "get": { "summary": "List active devices/sessions", "responses": { "200": { "description": "OK" } } } },
+    "/me/sessions/{sessionId}": { "delete": { "summary": "Revoke a specific session", "responses": { "200": { "description": "Revoked" } } } },
+    "/me/logout-all": { "post": { "summary": "Revoke all active sessions", "responses": { "200": { "description": "Revoked all" } } } },
+    "/me/change-password": { "post": { "summary": "Change password & revoke other sessions", "responses": { "200": { "description": "Changed" } } } },
+    "/me/change-email": { "post": { "summary": "Request email change verification", "responses": { "200": { "description": "Pending verification" } } } },
+    "/me/security-events": { "get": { "summary": "List recent user security audit events", "responses": { "200": { "description": "OK" } } } },
+    "/me/export": { "get": { "summary": "Export personal data bundle as JSON", "responses": { "200": { "description": "JSON attachment" } } } },
+    "/workspace": {
+      "get": { "summary": "Get user workspace JSON + revision", "responses": { "200": { "description": "OK" } } },
+      "put": { "summary": "Autosave workspace JSON (409 on stale revision)", "responses": { "200": { "description": "Saved" }, "409": { "description": "Conflict" } } }
+    },
+    "/journal": {
+      "get": { "summary": "List user journal entries with sort/filter", "responses": { "200": { "description": "OK" } } },
+      "post": { "summary": "Create/update journal entry", "responses": { "200": { "description": "Saved" } } }
+    },
+    "/journal/{entryId}": { "delete": { "summary": "Delete owned journal entry & attachment", "responses": { "200": { "description": "Deleted" } } } },
+    "/files": { "get": { "summary": "List owned private files", "responses": { "200": { "description": "OK" } } } },
+    "/files/upload": { "post": { "summary": "Upload private image (magic-byte validated)", "responses": { "200": { "description": "Uploaded" } } } },
+    "/files/{fileId}": {
+      "get": { "summary": "Download owned private file (session or short-lived ?sig=)", "responses": { "200": { "description": "Binary" }, "403": { "description": "Forbidden" } } },
+      "delete": { "summary": "Delete owned private file", "responses": { "200": { "description": "Deleted" } } }
+    },
+    "/files/{fileId}/sign": { "get": { "summary": "Mint 5-minute signed download URL", "responses": { "200": { "description": "Signed URL" } } } },
+    "/why": { "get": { "summary": "Get WHY quotes" }, "post": { "summary": "Save WHY quotes" } },
+    "/logs": { "get": { "summary": "Get activity logs" }, "post": { "summary": "Append activity log" } },
+    "/logs/clear": { "post": { "summary": "Clear user's own activity logs" } },
+    "/calendar/sources": { "get": { "summary": "List linked Google iCal sources" }, "post": { "summary": "Link Google iCal URL" } },
+    "/calendar/sources/{sourceId}": { "delete": { "summary": "Unlink calendar source" } },
+    "/calendar/sync": { "post": { "summary": "Refresh cached calendar events" } },
+    "/calendar/events": { "get": { "summary": "List cached calendar events" } },
+    "/calendar/export.ics": { "get": { "summary": "Export blocks as .ics" } }
+  }
+}
