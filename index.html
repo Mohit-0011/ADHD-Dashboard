@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-mood-sky="day">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life OS — Calm ADHD Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css?v=12.0" />
+  <link rel="stylesheet" href="life-ui.css?v=2.2" />
+</head>
+<body>
+  <!-- Ambient Full-Page Sky Layer (Sun + Golden Rays OR Single Big Moon + Shooting Stars From Moon Side) -->
+  <div class="ambient-sky" id="ambientSky" aria-hidden="true">
+    <div class="amb-sun-group">
+      <div class="amb-sun-rays"></div>
+      <div class="amb-sun-rays amb-sun-rays-2"></div>
+      <div class="amb-sun-orb"></div>
+    </div>
+    <div class="amb-night-group">
+      <div class="amb-moon-orb">
+        <span class="moon-crater c1"></span>
+        <span class="moon-crater c2"></span>
+        <span class="moon-crater c3"></span>
+      </div>
+      <div class="amb-stars" id="ambStars"></div>
+      <!-- Shooting stars streak FROM moon (top-right) TO opposite side (bottom-left) -->
+      <span class="shooting-star s1"></span>
+      <span class="shooting-star s2"></span>
+      <span class="shooting-star s3"></span>
+    </div>
+    <div class="amb-rain-group" id="ambRain"></div>
+    <div class="amb-snow-group" id="ambSnow"></div>
+  </div>
+
+  <!-- Hidden Left Sidebar Trigger: Floating App Logo that reveals menu on hover -->
+  <div class="logo-rail-dock" id="logoRailDock" aria-label="App menu">
+    <button class="app-logo-trigger" id="appLogoTrigger" title="Hover for menu" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m3 18 5.5-9.5L13 14.5l3-4L21 18H3Z" />
+        <circle cx="17" cy="6" r="1.8" fill="currentColor" stroke="none" />
+      </svg>
+    </button>
+
+    <aside class="rail-drawer" aria-label="Primary navigation">
+      <div class="rail-brand-row">
+        <strong id="railUserName">Life OS</strong>
+        <span class="rail-score-mini" id="railScoreText">0 pts</span>
+      </div>
+      <div class="rail-sync-line" id="railSyncPill" style="font-size:10px;padding:0 8px 6px;color:var(--text-muted);">Cloud · checking…</div>
+      <button class="drawer-item is-primary" id="openQuickAdd"><span>＋</span> New Task <em>N</em></button>
+      <button class="drawer-item" id="openSearch"><span>⌕</span> Search <em>/</em></button>
+      <div class="drawer-sep"></div>
+      <nav class="rail-nav">
+        <button class="drawer-item is-active" data-view="home"><span>⌂</span> Focus &amp; Matrix</button>
+        <button class="drawer-item" data-view="lifeos"><span>▲</span> Life OS (Full)</button>
+        <button class="drawer-item" data-view="timeline"><span>▤</span> Calendar &amp; Timeline</button>
+        <button class="drawer-item" data-view="deadlines"><span>◷</span> Deadlines &amp; Alerts</button>
+        <button class="drawer-item" data-view="journal"><span>✎</span> Daily Journal</button>
+      </nav>
+      <div class="drawer-sep"></div>
+      <button class="drawer-item" id="drawerAddTrackerBtn"><span>＋</span> Add Tracker</button>
+      <button class="drawer-item" id="drawerGcalBtn"><span>◫</span> Link Google Cal</button>
+      <button class="drawer-item" id="drawerToggleSideBtn"><span>⇥</span> Toggle Right Panel</button>
+      <div class="drawer-sep"></div>
+      <button class="drawer-item" id="openJournalPageBtn"><span>✎</span> Journal Feed ↗</button>
+      <button class="drawer-item" id="openLogsPageBtn"><span>≣</span> Logs &amp; DB ↗</button>
+      <button class="drawer-item" id="openProfilePageBtn"><span>◎</span> Account &amp; Security ↗</button>
+      <button class="drawer-item" id="openDataBtn"><span>↓</span> Export &amp; Backup <em>E</em></button>
+      <button class="drawer-item" id="openSettingsBtn"><span>⚙</span> Workspace Settings</button>
+      <button class="drawer-item" id="toggleTheme"><span>◐</span> Light / Dark Mode</button>
+      <button class="drawer-item danger-text" id="drawerLogoutBtn"><span>⎋</span> Sign Out</button>
+      <button class="drawer-item danger-text" id="resetDemoBtn"><span>↺</span> Reset to Start</button>
+    </aside>
+  </div>
+
+  <!-- Main Responsive Layout (Center/Left ordered i-vii + Right Clean Separated Panels) -->
+  <div class="app-shell" id="appShell">
+    <main class="main-stage" id="mainStage">
+      <div class="view-pill-bar hidden" id="viewPillBar">
+        <span class="view-pill-title" id="viewPillTitle">Focus</span>
+        <button class="ghost-btn" id="backToHomeBtn">← Back to Home</button>
+      </div>
+
+      <!-- i. MINIMAL WHY QUOTE (only quote visible; metadata & buttons on hover) -->
+      <section class="why-card why-minimal" data-widget="why" data-section="home matrix deadlines journal">
+        <div class="why-accent-bar"></div>
+        <div class="why-content" id="whyContentClick">
+          <div class="why-hover-meta">
+            <span class="why-tag">✦ TODAY'S WHY</span>
+            <span class="why-db-badge" id="whyDbCount">0 saved</span>
+            <span class="why-anchor-sub" id="whyAnchorText">Rotates daily from lifeos.db</span>
+          </div>
+          <blockquote class="why-quote" id="whyQuoteText">“Tap to save your WHY.”</blockquote>
+        </div>
+        <div class="why-actions why-hover-actions">
+          <button class="mini-edit-btn" id="whyShuffleBtn" title="Next WHY">↻</button>
+          <button class="mini-edit-btn" id="whyEditBtn" title="Manage WHY quotes">✎</button>
+        </div>
+      </section>
+
+      <!-- ii. BANNER (Year-Left | Workday Animated Timeline | Theme+Weather Compass + Brainstorm) -->
+      <section class="hero-card" data-widget="hero" data-section="home matrix">
+        <div class="hero-art" aria-hidden="true">
+          <svg class="hero-svg" viewBox="0 0 920 280" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" class="sky-stop-1" />
+                <stop offset="60%" class="sky-stop-2" />
+                <stop offset="100%" class="sky-stop-3" />
+              </linearGradient>
+              <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.92" />
+                <stop offset="48%" stop-color="#ffe16d" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#ffd24d" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="hillGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" class="hill-gold-1" />
+                <stop offset="100%" class="hill-gold-2" />
+              </linearGradient>
+              <linearGradient id="hillGreen" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" class="hill-green-1" />
+                <stop offset="100%" class="hill-green-2" />
+              </linearGradient>
+              <linearGradient id="lakeGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" class="lake-1" />
+                <stop offset="100%" class="lake-2" />
+              </linearGradient>
+            </defs>
+            <rect width="920" height="280" fill="url(#skyGrad)" />
+            <!-- Sun orb hidden on dusk/night so ONLY ONE moon appears in sky -->
+            <g class="hero-orb">
+              <circle cx="240" cy="82" r="88" fill="url(#sunGlow)" />
+              <circle cx="240" cy="82" r="24" class="orb-core" />
+            </g>
+            <path d="M-20 165 Q180 128 390 156 T840 148 L940 156 L940 280 L-20 280Z" class="distant-hill" />
+            <path d="M-20 198 Q200 170 400 186 T940 182 L940 280 L-20 280Z" fill="url(#hillGold)" />
+            <path d="M-20 232 Q180 196 380 226 T940 218 L940 280 L-20 280Z" fill="url(#hillGreen)" />
+            <path d="M-20 258 Q260 245 540 264 T940 252 L940 280 L-20 280Z" fill="url(#lakeGrad)" />
+          </svg>
+        </div>
+
+        <div class="hero-content-v2">
+          <div class="hero-year-glass">
+            <div class="glass-eyebrow"><span class="pulse-dot sm"></span><span id="liveDateText">YEAR</span></div>
+            <div class="year-visual-wrap">
+              <svg id="yearOrbitSvg" viewBox="0 0 112 112" class="year-orbit-svg"></svg>
+              <div class="year-stats">
+                <div class="year-big"><span id="yearDaysLeft">9</span><small>d left</small></div>
+                <div class="year-sub" id="yearSubText">Day 356/365</div>
+              </div>
+            </div>
+            <div class="year-constellation" id="yearDotsGrid"></div>
+          </div>
+
+          <div class="hero-workday-glass">
+            <div class="wd-head">
+              <span class="glass-eyebrow">WORKING DAY LEFT</span>
+              <button class="wd-edit-btn" id="editWorkdayBtn">✎ <span id="workdayRangeLbl">09:00 – 18:00</span></button>
+            </div>
+            <div class="wd-main-readout">
+              <strong class="wd-time-left" id="workdayLeftText">1h</strong>
+              <span class="wd-status-chip" id="workdayStatusChip">LEFT TODAY</span>
+            </div>
+            <div class="wd-timeline">
+              <div class="wd-track">
+                <div class="wd-fill" id="workdayFill" style="width:60%"><span class="wd-shimmer"></span></div>
+                <div class="wd-sun-marker" id="workdayMarker" style="left:60%"><span class="wd-marker-ring"></span></div>
+              </div>
+              <div class="wd-ticks" id="workdayTicks"></div>
+            </div>
+            <div class="wd-foot">
+              <span id="workdayElapsedLbl">60% elapsed</span>
+              <span id="heroLiveClock">00:00:00</span>
+            </div>
+          </div>
+
+          <div class="hero-compass-col">
+            <div class="dial-wrap" id="dialWrap" title="Click center to cycle season">
+              <svg class="dial-svg" id="dayDialSvg" viewBox="0 0 260 260"></svg>
+              <button type="button" class="dial-center dial-center-weather" id="dialCenter" aria-label="Weather season">
+                <span class="dial-weather-scene" id="dialWeatherScene"></span>
+                <span class="dial-season-lbl" id="dialSeasonLbl">Sun</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Integrated Brainstorm Dock inside Hero Banner (3 straight options; no placeholder) -->
+        <div class="hero-brain-dock" id="heroBrainDock" data-section="home matrix">
+          <div class="hero-brain-head">
+            <span class="hero-brain-tag">✦ BRAINSTORM</span>
+            <div class="head-actions">
+              <button type="button" class="hero-brain-btn" id="brainQuickRemBtn">Reminder</button>
+              <button type="button" class="hero-brain-btn" id="brainQuickNoteBtn">Notes</button>
+              <button type="button" class="hero-brain-btn is-primary" id="brainAddTaskBtn">Tasks</button>
+            </div>
+          </div>
+          <form class="brain-form hero-brain-form" id="brainForm">
+            <textarea id="brainInput" rows="1"></textarea>
+          </form>
+        </div>
+      </section>
+
+      <!-- iv. TASK MATRIX (Pomodoro in Right Sidebar!) -->
+      <section class="matrix-full-row" data-widget="matrix" data-section="home matrix">
+        <article class="card matrix-card hover-desc-host">
+          <div class="card-head compact">
+            <div class="card-title-group">
+              <span class="soft-icon lavender-ink">⊞</span>
+              <h2 class="serif-heading">Task matrix</h2>
+              <span class="panel-desc-inline" id="matrixMeta">Q1/Q2→Tomorrow · Q3/Q4→Next Week · ▶ Pomo</span>
+            </div>
+            <div class="head-actions">
+              <span class="count-chip" id="matrixCountChip">0 open</span>
+              <button class="primary-btn sm-btn" id="matrixNewTaskBtn">+ Task</button>
+            </div>
+          </div>
+          <div class="matrix-axis-top"><span>← URGENT</span><span>NOT URGENT →</span></div>
+          <div class="matrix-grid square-grid" id="eisenhowerGrid"></div>
+        </article>
+      </section>
+
+      <!-- v. REVAMPED LIFE OS PANEL (Directly under Task Matrix!) -->
+      <section id="loHomeMount" data-widget="lifeos" data-section="home lifeos"></section>
+
+      <!-- Legacy Life OS mount kept hidden (unified into #loHomeMount v2) -->
+      <section class="card lifeos-card los-obsidian hidden" id="lifeOsCard" data-section="legacy-lifeos">
+        <!-- Minimal Hero Mountain Stage -->
+        <div class="los-hero-stage los-minimal-hero" id="losHeroStage">
+          <div class="los-hero-scrim"></div>
+          <div class="los-hero-top los-min-top">
+            <div class="los-min-title-wrap">
+              <h2 class="los-hero-title">Life OS</h2>
+              <span class="los-lvl-pill" id="losLevelPill">LVL 8</span>
+              <span class="los-streak-chip" id="losStreakChip">6d</span>
+            </div>
+            <div class="los-hero-actions">
+              <button type="button" class="los-obs-btn" id="losUndoBtn" title="Undo last Life OS step" disabled>↶ Undo</button>
+              <button type="button" class="los-obs-btn" id="addTopicBtn">+ Topic</button>
+              <button type="button" class="los-obs-btn" id="lifeEffortBtn">+ Effort</button>
+              <button type="button" class="los-obs-btn is-gold" id="addMmHabitTopBtn">+ Habit</button>
+            </div>
+          </div>
+
+          <div class="los-points-row">
+            <div class="los-big-pts">
+              <span class="los-star">★</span>
+              <strong id="hudPoints">2,450</strong>
+              <span class="los-delta-pill pos" id="hudTodayDelta">↑ +120</span>
+            </div>
+            <div class="los-xp-track-wrap">
+              <div class="los-xp-meta"><span id="losXpMetaLbl">340 / 350 XP</span><span id="hudLastEffort">Today</span></div>
+              <div class="los-xp-bar"><span id="losXpBar" style="width:68%"></span></div>
+            </div>
+          </div>
+
+          <!-- Your Journey Multi-Color Graph + Progress Ring + Quick Goals -->
+          <div class="los-hero-grid">
+            <div class="los-glass-box los-journey-box">
+              <div class="los-box-head">
+                <span>Journey</span>
+                <span class="los-graph-hint" id="losGraphCallout">Hover nodes</span>
+              </div>
+              <svg id="losJourneySvg" viewBox="0 0 540 164" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+
+            <div class="los-glass-box los-ring-box">
+              <svg id="losOverallRingSvg" viewBox="0 0 112 112" class="los-ring-svg"></svg>
+              <div class="los-ring-stats">
+                <div><span id="losDoneTodayCount">0/0</span><small>Habits</small></div>
+                <div><span id="losGoalsDoneCount">0/0</span><small>Goals</small></div>
+              </div>
+            </div>
+
+            <div class="los-glass-box los-qgoals-box">
+              <div class="los-box-head">
+                <span>Quick Goals</span>
+                <button type="button" class="los-link-btn" id="addGoalBtn">+ Goal</button>
+              </div>
+              <div class="los-qgoals-list" id="losQuickGoalsList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Creative Updates Carousel -->
+        <div class="los-carousel-wrap" id="losUpdatesCarousel"></div>
+
+        <!-- 6 Area Mini-KPI Sparkline Cards -->
+        <div class="los-area-strip" id="losAreaStrip"></div>
+
+        <!-- Subtabs -->
+        <div class="los-obs-tabs">
+          <button class="los-tab is-active" data-los-tab="mindmap">Tree Mind Map</button>
+          <button class="los-tab" data-los-tab="activity">Stats &amp; Health</button>
+          <button class="los-tab" data-los-tab="areas">Topics</button>
+          <button class="los-tab" data-los-tab="archive">Archived (<span id="archiveCount">0</span>)</button>
+        </div>
+
+        <div id="losPanelMindmap"></div>
+        <div id="losPanelActivity" class="hidden"></div>
+        <div id="losPanelAreas" class="hidden"></div>
+        <div id="losPanelArchive" class="hidden"></div>
+      </section>
+
+      <!-- vi. DEADLINE TRACKER -->
+      <section class="card deadline-card hover-desc-host" data-widget="deadlines" data-section="home deadlines">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <span class="soft-icon coral-ink">◷</span>
+            <h2 class="serif-heading">Deadline tracker</h2>
+            <span class="panel-desc-inline" id="deadlineMeta">High-priority items glow as due time nears</span>
+          </div>
+          <div class="head-actions">
+            <button class="ghost-btn sm-btn" id="enableNotifBtn" title="Enable browser notifications for deadlines & reminders">🔔 Alerts</button>
+            <span class="count-chip" id="deadlineUrgentChip">0 urgent</span>
+            <button class="ghost-btn" id="addDeadlineBtn">+ Deadline</button>
+          </div>
+        </div>
+        <div class="deadline-runway-wrap">
+          <div class="runway-scale"><span>OVERDUE</span><span>TODAY</span><span>3 DAYS</span><span>7 DAYS</span><span>14 DAYS</span><span>30d+</span></div>
+          <div class="deadline-runway" id="deadlineRunway">
+            <div class="runway-zone overdue"></div><div class="runway-zone urgent"></div><div class="runway-zone soon"></div><div class="runway-zone calm"></div>
+          </div>
+        </div>
+        <div class="deadline-list" id="deadlineList"></div>
+      </section>
+
+      <!-- viii. REMINDERS (under Deadline tracker) -->
+      <section class="card reminders-card hover-desc-host" data-widget="reminders" data-section="home deadlines">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <span class="soft-icon amber-ink">🔔</span>
+            <h2 class="serif-heading">Reminders</h2>
+            <span class="panel-desc-inline" id="attentionMeta">Alerts fire when due · resolved moves to tray</span>
+          </div>
+          <div class="head-actions">
+            <span class="count-chip" id="attentionExtra">0</span>
+            <button class="ghost-btn sm-btn" id="addAttentionBtn">+ Reminder</button>
+          </div>
+        </div>
+        <ul class="attention-list" id="attentionList"></ul>
+      </section>
+
+      <!-- Minimal Collapsible "Logged Today" Bottom Tray -->
+      <section class="completed-tray" id="completedTray" data-widget="tray" data-section="home matrix deadlines">
+        <button class="tray-toggle-btn" id="trayToggleBtn" type="button" aria-expanded="false">
+          <span class="hm-arrow" id="trayArrow">▸</span>
+          <strong>Logged today</strong>
+          <span class="count-chip" id="trayCountChip">0</span>
+          <span class="muted-hint" id="trayPreviewHint">Completed tasks, habits &amp; reminders move here</span>
+        </button>
+        <div class="tray-body" id="trayBody" style="display:none;"></div>
+      </section>
+
+      <!-- ix. LIFE JOURNAL FORM (saved separately in lifeos.db -> journal_entries + journal.html feed) -->
+      <section class="card journal-card hover-desc-host" id="journalSection" data-widget="journal" data-section="home journal">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <span class="soft-icon amber-ink">🌤️</span>
+            <h2 class="serif-heading">Life</h2>
+            <span class="panel-desc-inline">Saved to separate SQLite journal DB</span>
+          </div>
+          <div class="head-actions">
+            <span class="muted-hint" style="font-size:11px;">Local browser demo</span>
+          </div>
+        </div>
+
+        <form class="life-journal-form" id="lifeJournalForm">
+          <!-- Status chips: default I am HAPPY 🙂 -->
+          <div class="lj-block">
+            <span class="lj-q">State of mind</span>
+            <div class="lj-chips" id="ljHappyChips">
+              <button type="button" class="lj-chip is-active" data-val="I am HAPPY" data-emoji="🙂">I am HAPPY 🙂</button>
+              <button type="button" class="lj-chip" data-val="I am CALM" data-emoji="😌">CALM 😌</button>
+              <button type="button" class="lj-chip" data-val="I am GRATEFUL" data-emoji="🙏">GRATEFUL 🙏</button>
+              <button type="button" class="lj-chip" data-val="I am PROUD" data-emoji="💪">PROUD 💪</button>
+              <button type="button" class="lj-chip" data-val="I am STRESSED" data-emoji="😵">STRESSED 😵</button>
+              <button type="button" class="lj-chip" data-val="I am LOW" data-emoji="😔">LOW 😔</button>
+            </div>
+          </div>
+
+          <div class="lj-row-2">
+            <label class="lj-block">
+              <span class="lj-q">🗓️ Date</span>
+              <input type="date" id="ljDate" name="date" required />
+            </label>
+            <div class="lj-block">
+              <span class="lj-q">🗒️ How was today</span>
+              <div class="lj-chips" id="ljRatingChips">
+                <button type="button" class="lj-chip is-active" data-val="GOOD" data-emoji="☀️">☀️ GOOD</button>
+                <button type="button" class="lj-chip" data-val="AMAZING" data-emoji="🌟">🌟 AMAZING</button>
+                <button type="button" class="lj-chip" data-val="OKAY" data-emoji="🌤️">🌤️ OKAY</button>
+                <button type="button" class="lj-chip" data-val="INTENSE" data-emoji="⚡">⚡ INTENSE</button>
+                <button type="button" class="lj-chip" data-val="ROUGH" data-emoji="🌧️">🌧️ ROUGH</button>
+              </div>
+            </div>
+          </div>
+
+          <label class="lj-block">
+            <span class="lj-q">🌤️ TODAY — 💭 What Happened TODAY</span>
+            <textarea name="whatHappened" rows="2"></textarea>
+          </label>
+
+          <div class="lj-block">
+            <span class="lj-q">💪🏻 No Fap</span>
+            <div class="lj-chips" id="ljNoFapChips">
+              <button type="button" class="lj-chip is-active" data-val="Clean">Clean ✓</button>
+              <button type="button" class="lj-chip" data-val="Urge Resisted">Urge Resisted 💪</button>
+              <button type="button" class="lj-chip danger" data-val="Slip">Slip</button>
+            </div>
+          </div>
+
+          <div class="lj-row-2">
+            <label class="lj-block">
+              <span class="lj-q">🌹 What did I learn about me?</span>
+              <textarea name="learned" rows="2"></textarea>
+            </label>
+            <label class="lj-block">
+              <span class="lj-q">Mistakes?</span>
+              <textarea name="mistakes" rows="2"></textarea>
+            </label>
+          </div>
+
+          <label class="lj-block">
+            <span class="lj-q">Things that I do, intentionally or unintentionally which needs to change</span>
+            <textarea name="needsChange" rows="2"></textarea>
+          </label>
+
+          <label class="lj-block">
+            <span class="lj-q">🕉️ Prabhu ki Maya — Something out of my hand</span>
+            <textarea name="prabhuKiMaya" rows="2"></textarea>
+          </label>
+
+          <div class="lj-block">
+            <span class="lj-q">📷 Something to remember today</span>
+            <div class="lj-mem-row">
+              <textarea name="remember" rows="2" style="flex:1;"></textarea>
+              <label class="lj-upload-btn" title="Attach image">
+                <span>📷 Attach Image</span>
+                <input type="file" id="ljImageInput" accept="image/*" hidden />
+              </label>
+            </div>
+            <div class="lj-img-preview hidden" id="ljImgPreview">
+              <img id="ljPreviewImg" alt="Attached memory preview" />
+              <button type="button" class="mini-edit-btn" id="ljRemoveImgBtn" title="Remove image">×</button>
+            </div>
+          </div>
+
+          <div class="lj-submit-row">
+            <span class="muted-hint" id="ljStatusMsg"></span>
+            <button type="submit" class="primary-btn">Save Life Entry</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- Right Sidebar: Headerless Consistent Card Stack -->
+    <aside class="trackers-sidebar" id="trackersSidebar" aria-label="Pomodoro, Calendar, Timeline, Trackers & Notes">
+      <!-- 0. POMODORO -->
+      <article class="card side-card pomo-card hover-desc-host" id="pomoCard" data-rwidget="pomo">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <span class="soft-icon mint-ink">◷</span>
+            <h3 class="side-h3">Pomodoro</h3>
+            <span class="panel-desc-inline" id="timerMeta">30m → 10m → 30m → 30m Long</span>
+          </div>
+          <button class="mini-edit-btn" id="pomoSoundBtn" title="Toggle end chime">🔔</button>
+        </div>
+        <div class="pomo-split">
+          <div class="timer-dial compact-dial pomo-left-clock">
+            <svg class="timer-ticks-svg" id="timerTicksSvg" viewBox="0 0 240 240"></svg>
+            <div class="timer-inner">
+              <span class="eyebrow" id="timerStateLabel">READY</span>
+              <div class="timer-digits" id="timerDigits">30:00</div>
+            </div>
+          </div>
+          <div class="pomo-cycle-stack" id="pomoCycleRail">
+            <button class="cycle-step is-active" data-phase="focus1">30m Focus</button>
+            <button class="cycle-step" data-phase="break1">10m Break</button>
+            <button class="cycle-step" data-phase="focus2">30m Focus</button>
+            <button class="cycle-step" data-phase="longbreak">30m Long</button>
+          </div>
+        </div>
+        <div class="timer-controls pomo-compact-ctrls">
+          <button class="start-session-btn" id="startTimerBtn">
+            <svg id="timerBtnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+            <span id="timerBtnLabel">Start</span>
+          </button>
+          <button class="reset-timer-btn" id="skipPhaseBtn" title="Skip phase">⏭</button>
+          <button class="reset-timer-btn" id="resetTimerBtn" title="Restart">↺</button>
+        </div>
+        <div class="pomo-streak-hover-zone">
+          <div class="pomo-week-strip" id="pomoWeekStrip"></div>
+          <div class="pomo-month-popup" id="pomoMonthPopup">
+            <div class="pomo-popup-head"><span>Focus Month Map</span><strong id="pomoStatsLbl">0m</strong></div>
+            <div class="pomo-heatmap-grid" id="pomoHeatmapGrid"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 1. MINI CALENDAR + VERTICAL TIMELINE + GOOGLE CALENDAR SYNC -->
+      <section class="card side-card cal-tl-card hover-desc-host" id="calTlCard" data-rwidget="caltl">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <h3 class="side-h3">Today</h3>
+            <span class="panel-desc-inline" id="calSelLbl">Vertical schedule &amp; Google Cal</span>
+          </div>
+          <div class="head-actions">
+            <button class="mini-edit-btn" id="gcalLinkBtn" title="Link Google Calendar (.ics)">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </button>
+            <button class="ghost-btn sm-btn" id="addBlockBtn">+ Block</button>
+          </div>
+        </div>
+
+        <div class="mini-cal-wrap">
+          <div class="mini-cal-head" id="miniCalHeader"></div>
+          <div class="mini-cal-dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div class="mini-cal-grid" id="miniCalGrid"></div>
+        </div>
+
+        <div class="vtl-head-row">
+          <span class="vtl-date-chip" id="vtlDateChip">Today</span>
+          <span class="vtl-sync-pill hidden" id="gcalSyncPill">GCal synced</span>
+        </div>
+        <div class="v-timeline-list" id="vTimelineList"></div>
+
+        <div class="vtl-summary-grid">
+          <div class="vtl-sum-pill"><span class="sum-label blue">Planned</span><strong id="sumPlanned">0m</strong></div>
+          <div class="vtl-sum-pill"><span class="sum-label mint">Free</span><strong id="sumFree">16h</strong></div>
+          <div class="vtl-sum-pill"><span class="sum-label lavender">Done</span><strong id="sumDone">0m</strong></div>
+          <div class="vtl-sum-pill"><span class="sum-label coral">Left</span><strong id="sumLeft">0</strong></div>
+        </div>
+      </section>
+
+      <!-- 2. GRATITUDE PROMPT (rotates once per day!) -->
+      <section class="card side-card gratitude-card hover-desc-host" data-rwidget="grat">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <span class="grat-tag">✧ GRATITUDE</span>
+            <span class="panel-desc-inline">Rotates daily · +5 pts</span>
+          </div>
+          <button class="mini-edit-btn" id="gratNextBtn" title="Preview another phrasing">↻</button>
+        </div>
+        <p class="grat-prompt" id="gratPromptText">What are you grateful for today?</p>
+        <form class="jot-box" id="gratForm">
+          <input type="text" id="gratInput" placeholder="Write one thankful thing..." autocomplete="off" />
+          <button type="submit" class="jot-send" aria-label="Save gratitude">↑</button>
+        </form>
+        <div class="grat-list" id="gratList"></div>
+      </section>
+
+      <!-- 2. ANIMATED EMOJI MOOD TRACKER + THEME-GRADIENT HEATMAP (Golden Exceptional Day!) -->
+      <section class="card side-card hover-desc-host" data-rwidget="mood">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <h3 class="side-h3">Mood tracker</h3>
+            <span class="panel-desc-inline" id="moodTip">Theme gradient · Gold = exceptional</span>
+          </div>
+          <button class="hm-expand-btn" id="moodHmToggleBtn" type="button" aria-expanded="false"><span class="hm-arrow">▸</span> Month</button>
+        </div>
+        <div class="emoji-spectrum" id="moodPicker" role="group" aria-label="Mood spectrum"></div>
+        <div class="mood-week-strip compact-mw" id="moodWeekStrip"></div>
+        <div class="hm-expand-collapse" id="moodHmCollapse" style="display:none;">
+          <div class="mood-month-grid-head" id="moodMonthTitle" style="margin-top:8px;"></div>
+          <div class="mood-month-grid" id="moodMonthGrid"></div>
+        </div>
+        <div class="heatmap-footer" style="margin-top:6px;">
+          <div class="heatmap-stats" id="heatmapStats"></div>
+          <span class="hm-gold-key" title="Exceptional day = Gold">✨ Gold</span>
+        </div>
+      </section>
+
+      <!-- 3. DAILY HABITS (ticked habits log to bottom tray + Life OS points!) -->
+      <section class="card side-card hover-desc-host" data-rwidget="habits">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <h3 class="side-h3">Habits <small id="habitsRatio" class="muted-hint">0/6</small></h3>
+            <span class="panel-desc-inline" id="habitsMeta">Logs to tray + Life OS</span>
+          </div>
+          <button class="ghost-btn sm-btn" id="addHabitBtn">+ Habit</button>
+        </div>
+        <div class="habits-grid side-habits-grid" id="habitsGrid"></div>
+      </section>
+
+      <!-- 4. DAILY TRACKERS (Water, Steps, Reading + CRUD + Weekly->Monthly Heatmap) -->
+      <div class="rwidget-trackers-group" data-rwidget="trackers">
+        <div class="big-trackers-list" id="bigTrackersList"></div>
+        <button class="add-tracker-dashed" id="addTrackerBtn" type="button">+ Add tracker</button>
+      </div>
+
+      <!-- 5. THIS WEEK FOCUS -->
+      <section class="card side-card hover-desc-host" data-rwidget="week">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <h3 class="side-h3">This week</h3>
+            <span class="panel-desc-inline" id="weekMeta">Focus hours</span>
+          </div>
+        </div>
+        <div class="week-focus-chart side-week-chart" id="weekFocusChart"></div>
+      </section>
+
+      <!-- 6. QUICK NOTES -->
+      <section class="card side-card hover-desc-host" data-rwidget="notes">
+        <div class="card-head compact">
+          <div class="card-title-group">
+            <h3 class="side-h3">Quick notes <small id="notesCountLbl" class="muted-hint">0</small></h3>
+            <span class="panel-desc-inline">Ideas &amp; brainstorm notes</span>
+          </div>
+        </div>
+        <div class="notes-list compact-notes" id="notesList"></div>
+        <form class="jot-box" id="jotForm" style="margin-top:6px;">
+          <input type="text" id="jotInput" placeholder="Jot a thought..." autocomplete="off" />
+          <button type="submit" class="jot-send" aria-label="Save note">↑</button>
+        </form>
+      </section>
+    </aside>
+  </div>
+
+  <button class="side-edge-collapse" id="toggleNotesBtn" title="Hide right panel" aria-label="Hide right panel">›</button>
+  <button class="reopen-notes-btn hidden" id="reopenNotesBtn" title="Show right panel">Panel</button>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modalCard">
+      <div class="modal-head">
+        <h3 class="serif-heading" id="modalTitle">Modal</h3>
+        <button class="icon-close" id="closeModalBtn" aria-label="Close">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Minimal Breathing Pomodoro Focus Overlay (click anywhere outside to return home) -->
+  <div class="focus-overlay hidden" id="focusOverlay" role="dialog" aria-modal="true" aria-label="Full screen focus timer">
+    <div class="focus-heart-ring r1"></div>
+    <div class="focus-heart-ring r2"></div>
+    <div class="focus-overlay-stage" id="focusOverlayStage">
+      <svg class="focus-pie-svg" id="focusPieSvg" viewBox="0 0 280 280"></svg>
+      <div class="focus-overlay-center">
+        <div class="focus-ov-digits" id="focusOvDigits">30:00</div>
+        <div class="focus-ov-label" id="focusOvLabel">30m Focus</div>
+        <div class="focus-ov-btns" id="focusOvBtns">
+          <button class="focus-ov-btn" id="focusOvToggleBtn">Pause</button>
+          <button class="focus-ov-btn subtle" id="focusOvResetBtn">↺</button>
+        </div>
+      </div>
+    </div>
+    <div class="focus-ov-hint">Click anywhere outside to return home</div>
+  </div>
+
+  <script>window.LIFEOS_STATIC_DEMO = true;</script>
+  <script src="auth-client.js?v=1.0"></script>
+  <script src="logger.js?v=14.0"></script>
+  <script src="life-engine.js?v=2.1"></script>
+  <script src="life-components.js?v=2.1"></script>
+  <script src="app.js?v=14.1"></script>
+  <script src="modules.js?v=14.0"></script>
+</body>
+</html>
