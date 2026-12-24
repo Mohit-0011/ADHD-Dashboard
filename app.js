@@ -806,7 +806,6 @@
         </div>`;
       const upd = (next) => {
         const wasDone = tr.goal > 0 && tr.value >= tr.goal;
-        const delta = next - (tr.value || 0);
         tr.value = Math.max(0, next); tr.history = tr.history || {}; tr.history[todayKey] = tr.value;
         const topic = tr.topic || inferTopic(tr.name);
         if (!wasDone && tr.goal > 0 && tr.value >= tr.goal) addLifeEvent(topic, 'effort', `Hit daily ${tr.name} goal!`, 25);
@@ -1003,7 +1002,7 @@
       addLifeEvent(topic, 'effort', `Completed habit: ${h.name} (${h.streak}d streak)`, 15);
       saveAndLog('habit', 'check', `Completed habit "${h.name}"`);
       renderHabits(); renderHeroStats(); renderLoggedTodayTray(); window.PlannerModules?.renderLifeOS?.();
-      showToast(`${h.name} logged!`, '+15 XP · Goal boosted · moved to tray', h.icon, h.color);
+      showToast(`${h.name} logged!`, '+15 XP · moved to tray', h.icon, h.color);
     }));
   }
 
