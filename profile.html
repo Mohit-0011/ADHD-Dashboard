@@ -86,6 +86,7 @@
       <div class="actions">
         <span class="sync-pill" id="syncPill">Synced</span>
         <a class="btn" href="index.html">← Dashboard</a>
+        <a class="btn" href="companion.html">✦ Companion</a>
         <a class="btn" href="journal.html">Journal</a>
         <a class="btn" href="logs.html">Logs</a>
         <button class="btn danger" id="logoutBtn">Sign Out</button>
@@ -203,7 +204,9 @@
     </section>
   </div>
 
-  <script src="auth-client.js?v=1.0"></script>
+  <script src="demo-auth.js?v=1.0"></script>
+  <script src="android-bridge.js?v=1.0"></script>
+  <script src="auth-client.js?v=1.1"></script>
   <script>
     (() => {
       const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -279,7 +282,7 @@
         sh.querySelectorAll('.rev-btn').forEach((btn) => btn.addEventListener('click', async () => {
           const { ok } = await window.LifeOSAuth.apiJson('/api/v1/me/sessions/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' });
           if (ok) {
-            if (sessions.find((x) => x.id === btn.dataset.id)?.isCurrent) location.href = '/auth.html';
+            if (sessions.find((x) => x.id === btn.dataset.id)?.isCurrent) location.href = './auth.html';
             else loadSecurity();
           }
         }));
@@ -337,7 +340,7 @@
       });
       document.getElementById('resendVerifyBtn').addEventListener('click', async () => {
         const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/resend-verification', { method: 'POST' });
-        showMsg(data.devVerificationToken ? `Dev verify link: /auth.html?mode=verify&token=${data.devVerificationToken}` : (data.message || data.error), ok);
+        showMsg(data.devVerificationToken ? `Dev verify link: ./auth.html?mode=verify&token=${data.devVerificationToken}` : (data.message || data.error), ok);
       });
       document.getElementById('changePwForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -354,13 +357,13 @@
         const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/me/change-email', {
           method: 'POST', body: { newEmail: fd.get('newEmail'), currentPassword: fd.get('currentPassword') },
         });
-        const txt = data.devEmailChangeToken ? `${data.message} Dev link: /auth.html?mode=email-change&token=${data.devEmailChangeToken}` : (data.message || data.error);
+        const txt = data.devEmailChangeToken ? `${data.message} Dev link: ./auth.html?mode=email-change&token=${data.devEmailChangeToken}` : (data.message || data.error);
         showMsg(txt, ok);
         if (ok) e.target.reset();
       });
       document.getElementById('logoutAllBtn').addEventListener('click', async () => {
         await window.LifeOSAuth.apiJson('/api/v1/me/logout-all', { method: 'POST' });
-        location.href = '/auth.html';
+        location.href = './auth.html';
       });
       document.getElementById('logoutBtn').addEventListener('click', () => window.LifeOSAuth.logout());
       document.getElementById('deleteAccountForm').addEventListener('submit', async (e) => {
@@ -371,7 +374,7 @@
           method: 'DELETE', body: { currentPassword: fd.get('currentPassword') },
         });
         if (!ok) { showMsg(data.error || 'Deletion failed.', false); return; }
-        location.href = '/auth.html';
+        location.href = './auth.html';
       });
 
       hydrate();

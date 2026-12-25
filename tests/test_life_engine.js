@@ -198,4 +198,31 @@ test('Lossless migration preserves all legacy items with single parent and zero 
   console.log('Total migrated nodes:', Object.keys(tree.nodes).length);
 });
 
+test('Companion XP shards derive from LifeEngine without altering Life Score or Level', () => {
+  const C = require('../companion-3d.js');
+  const tree = E.createEmptyTree({ timezone: 'UTC', cutoffHour: 4, xpBase: 300 });
+  const s = E.addNode(tree, { id: 's', parentId: E.ROOT_ID, type: 'sector', title: 'Health' });
+  const g = E.addNode(tree, { id: 'g', parentId: s.id, type: 'goal', title: 'Move' });
+  const h = E.addNode(tree, { id: 'h', parentId: g.id, type: 'habit', title: 'Walk', points: 50 });
+  E.recordHabitAction(tree, h.id, 'done', { dateKey: '2026-12-24', now: '2026-12-24T10:00:00Z' });
+  const st = { lifeTree: tree, lifePoints: 0 };
+  const before = E.computeNodeMetrics(tree, E.ROOT_ID);
+  const b0 = C.getBudget(st);
+  assert.strictEqual(b0.totalXp, before.xp);
+  assert.strictEqual(b0.availableXp, before.xp);
+
+  const buyFail = C.unlockItem(st, 'skill', 'momentum_spark'); // 320 XP works since 300 + 50 = 350!
+  assert.strictEqual(buyFail.ok, true);
+  assert.strictEqual(C.getBudget(st).availableXp, before.xp - 320);
+  const buyTooMuch = C.unlockItem(st, 'species', 'fox'); // 260 > remaining 30
+  assert.strictEqual(buyTooMuch.ok, false);
+  const eq = C.equipItem(st, 'skill', 'momentum_spark');
+  assert.strictEqual(eq.ok, true);
+  assert.strictEqual(C.hasSkill(st, 'momentum_spark'), true);
+
+  const after = E.computeNodeMetrics(tree, E.ROOT_ID);
+  assert.strictEqual(after.lifeScore, before.lifeScore);
+  assert.strictEqual(after.level, before.level);
+});
+
 if (!process.exitCode) console.log(`\nALL ${passed} TESTS PASSED`);

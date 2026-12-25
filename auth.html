@@ -89,6 +89,7 @@
     </div>
     <p class="sub" id="authSub">Your private, cross-device calm workspace.</p>
 
+    <div id="demoNotice" class="msg dev hidden">Local browser demo (WebCrypto PBKDF2, per-browser user isolation). Host <code>/api/v1/</code> for real cloud security &amp; cross-device sync.</div>
     <div id="msgBox" class="msg hidden"></div>
     <div id="devTokenBox" class="msg dev hidden"></div>
 
@@ -131,16 +132,20 @@
     <div class="foot">API v1 · Private user-isolated storage · Android-ready</div>
   </main>
 
-  <script src="auth-client.js?v=1.0"></script>
+  <script src="demo-auth.js?v=1.0"></script>
+  <script src="android-bridge.js?v=1.0"></script>
+  <script src="auth-client.js?v=1.1"></script>
   <script>
     (() => {
       const qs = new URLSearchParams(location.search);
-      const nextUrl = (() => {
-        const n = qs.get('next') || '/index.html';
-        return (n.startsWith('/') && !n.startsWith('//')) ? n : '/index.html';
-      })();
+      const nextUrl = window.LifeOSAuth.safeNextUrl(qs.get('next'));
+      const isNative = Boolean(window.LifeOSAndroid?.isNative?.());
+      const clientType = isNative ? 'android' : 'web';
       const msgBox = document.getElementById('msgBox');
       const devBox = document.getElementById('devTokenBox');
+      if (window.LifeOSAuth.isDemoMode()) {
+        document.getElementById('demoNotice')?.classList.remove('hidden');
+      }
 
       function showMsg(text, ok = false) {
         msgBox.textContent = text;
@@ -191,10 +196,11 @@
         const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
         const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/login', {
           method: 'POST',
-          body: { email: fd.get('email'), password: fd.get('password'), clientType: 'web' },
+          body: { email: fd.get('email'), password: fd.get('password'), clientType },
         });
         btn.disabled = false;
         if (!ok) { showMsg(data.error || 'Sign in failed.'); return; }
+        if (isNative && data.accessToken) await window.LifeOSAndroid.setTokens?.(data.accessToken, data.refreshToken || '');
         location.href = nextUrl;
       });
 
@@ -209,11 +215,12 @@
             email: fd.get('email'),
             password: fd.get('password'),
             claimLocalData: Boolean(document.getElementById('claimLocalChk')?.checked && !document.getElementById('claimLocalRow').classList.contains('hidden')),
-            clientType: 'web',
+            clientType,
           },
         });
         btn.disabled = false;
         if (!ok) { showMsg(data.error || 'Registration failed.'); return; }
+        if (isNative && data.accessToken) await window.LifeOSAndroid.setTokens?.(data.accessToken, data.refreshToken || '');
         location.href = nextUrl;
       });
 
@@ -226,7 +233,7 @@
         });
         showMsg(data.message || (ok ? 'Check your email.' : 'Error'), ok);
         if (data.devResetToken) {
-          devBox.innerHTML = `Dev outbox preview: <a style="color:#fde68a;font-weight:700;" href="/auth.html?mode=reset&token=${encodeURIComponent(data.devResetToken)}">Open reset link ↗</a>`;
+          devBox.innerHTML = `Dev outbox preview: <a style="color:#fde68a;font-weight:700;" href="./auth.html?mode=reset&token=${encodeURIComponent(data.devResetToken)}">Open reset link ↗</a>`;
           devBox.classList.remove('hidden');
         }
       });

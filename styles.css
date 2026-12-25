@@ -6227,3 +6227,141 @@ section.card.lifeos-card .los-delta.neg { color: #e11d48; }
 .is-widget-dragging { opacity: 0.45 !important; transform: scale(0.985) !important; }
 .widget-drop-target { outline: 2px dashed var(--accent-main, #38bdf8) !important; outline-offset: 4px; }
 .rwidget-trackers-group { display: flex; flex-direction: column; gap: 12px; }
+
+/* ===== 3D Companion Floating Dock & Shared Mobile/Android Bottom Nav ===== */
+.companion-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.companion-stage-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+  pointer-events: auto;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.22), rgba(15,23,42,0.18));
+  border: 1px solid rgba(255,255,255,0.24);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.companion-stage-wrap:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.3);
+}
+#companionDockCanvas {
+  width: 112px;
+  height: 112px;
+  display: block;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.companion-mini-btns {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.companion-stage-wrap:hover .companion-mini-btns,
+.companion-stage-wrap:focus-within .companion-mini-btns {
+  opacity: 1;
+}
+.comp-mini-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+.companion-name-chip {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow-sm);
+  margin-right: 12px;
+  pointer-events: auto;
+}
+.companion-bubble {
+  max-width: 230px;
+  padding: 9px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+  pointer-events: auto;
+  cursor: pointer;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+html[data-theme='light'] .companion-bubble {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+.cb-title { font-weight: 800; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.78; margin-bottom: 2px; }
+.cb-body { font-weight: 600; }
+
+/* Shared Mobile Web / Capacitor Android Bottom Tab Bar */
+.mobile-tab-bar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  background: var(--card);
+  border-top: 1px solid var(--card-border);
+  backdrop-filter: blur(16px);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  justify-content: space-around;
+  align-items: center;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+}
+.mobile-tab-bar button,
+.mobile-tab-bar a {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.mobile-tab-bar small { font-size: 10px; }
+
+@media (max-width: 768px) {
+  body { padding-bottom: 70px; }
+  .mobile-tab-bar { display: flex; }
+  .companion-dock { right: 10px; bottom: 72px; }
+  .companion-stage-wrap, #companionDockCanvas { width: 82px; height: 82px; }
+  .companion-mini-btns { opacity: 1; }
+  .companion-name-chip { display: none; }
+}

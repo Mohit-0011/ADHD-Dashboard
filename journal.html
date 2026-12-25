@@ -132,7 +132,9 @@
     <div id="feedHost"></div>
   </div>
 
-  <script src="auth-client.js?v=1.0"></script>
+  <script src="demo-auth.js?v=1.0"></script>
+  <script src="android-bridge.js?v=1.0"></script>
+  <script src="auth-client.js?v=1.1"></script>
   <script>
     (() => {
       const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -152,7 +154,7 @@
         let entries = [];
         try {
           const res = await window.LifeOSAuth.apiFetch('/api/v1/journal?' + params.toString());
-          if (res.status === 401) { location.href = '/auth.html?next=/journal.html'; return; }
+          if (res.status === 401) { location.href = './auth.html?next=./journal.html'; return; }
           if (res.ok) entries = (await res.json()).entries || [];
         } catch (_) {}
         render(entries);

@@ -70,6 +70,11 @@ ALLOWED_ICS_HOSTS = ("calendar.google.com", "googleusercontent.com")
 APP_ENV = os.environ.get("APP_ENV", "development").lower()
 APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://127.0.0.1:8765").rstrip("/")
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "false").lower() == "true" or APP_ENV == "production"
+COOKIE_SAMESITE = os.environ.get("COOKIE_SAMESITE", "Lax").strip().capitalize()
+if COOKIE_SAMESITE not in ("Lax", "Strict", "None"):
+    COOKIE_SAMESITE = "Lax"
+if COOKIE_SAMESITE == "None":
+    COOKIE_SECURE = True
 SESSION_TTL_HOURS = int(os.environ.get("SESSION_TTL_HOURS", "168"))
 REFRESH_TTL_DAYS = int(os.environ.get("REFRESH_TTL_DAYS", "30"))
 ALLOW_LOCAL_CLAIM = os.environ.get("ALLOW_LOCAL_CLAIM", "true" if APP_ENV != "production" else "false").lower() == "true"
@@ -939,7 +944,7 @@ class PlannerHandler(SimpleHTTPRequestHandler):
         self.wfile.write(data_bytes)
 
     def _make_session_cookie(self, token: str, clear: bool = False) -> str:
-        attrs = [f"{SESSION_COOKIE_NAME}={'' if clear else token}", "Path=/", "HttpOnly", "SameSite=Lax"]
+        attrs = [f"{SESSION_COOKIE_NAME}={'' if clear else token}", "Path=/", "HttpOnly", f"SameSite={COOKIE_SAMESITE}"]
         if COOKIE_SECURE:
             attrs.append("Secure")
         attrs.append("Max-Age=0" if clear else f"Max-Age={SESSION_TTL_HOURS * 3600}")

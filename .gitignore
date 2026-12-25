@@ -24,8 +24,10 @@ dashboard-data.json
 dashboard-records.csv
 why-quotes.json
 
-# Python / OS / editor noise
+# Python / Node / build / OS / editor noise
 __pycache__/
 *.py[cod]
+node_modules/
+dist/
 .DS_Store
 Thumbs.db

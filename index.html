@@ -68,6 +68,7 @@
       <button class="drawer-item" id="drawerToggleSideBtn"><span>⇥</span> Toggle Right Panel</button>
       <div class="drawer-sep"></div>
       <button class="drawer-item" id="openJournalPageBtn"><span>✎</span> Journal Feed ↗</button>
+      <button class="drawer-item" id="openCompanionPageBtn"><span>✦</span> Companion &amp; Upgrades ↗</button>
       <button class="drawer-item" id="openLogsPageBtn"><span>≣</span> Logs &amp; DB ↗</button>
       <button class="drawer-item" id="openProfilePageBtn"><span>◎</span> Account &amp; Security ↗</button>
       <button class="drawer-item" id="openDataBtn"><span>↓</span> Export &amp; Backup <em>E</em></button>
@@ -548,6 +549,31 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
+  <!-- 3D Companion Floating Dock (day/theme/weather synced; deadlines & alerts bubble) -->
+  <div class="companion-dock hidden" id="companionDock" aria-label="3D Companion">
+    <div class="companion-bubble hidden" id="companionBubble" role="status">
+      <div class="cb-title" id="cbTitle"></div>
+      <div class="cb-body" id="cbBody"></div>
+    </div>
+    <div class="companion-stage-wrap">
+      <canvas id="companionDockCanvas" width="112" height="112" title="Click to interact · Companion"></canvas>
+      <div class="companion-mini-btns">
+        <a href="companion.html" class="comp-mini-btn" title="Companion &amp; Upgrades" aria-label="Customize companion">⚙</a>
+        <button type="button" class="comp-mini-btn" id="compHideDockBtn" title="Hide companion" aria-label="Hide companion">×</button>
+      </div>
+    </div>
+    <span class="companion-name-chip" id="companionNameChip">Lumi</span>
+  </div>
+
+  <!-- Shared Mobile / Android Bottom Navigation (visible <= 768px) -->
+  <nav class="mobile-tab-bar" id="mobileTabBar" aria-label="Mobile navigation">
+    <button type="button" data-mob-view="home"><span>⊞</span><small>Matrix</small></button>
+    <button type="button" data-mob-view="lifeos"><span>▲</span><small>Life OS</small></button>
+    <a href="companion.html"><span>✦</span><small>Buddy</small></a>
+    <a href="journal.html"><span>✎</span><small>Journal</small></a>
+    <a href="profile.html"><span>◎</span><small>Account</small></a>
+  </nav>
+
   <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
     <div class="modal-card" id="modalCard">
       <div class="modal-head">
@@ -576,11 +602,14 @@
     <div class="focus-ov-hint">Click anywhere outside to return home</div>
   </div>
 
-  <script src="auth-client.js?v=1.0"></script>
+  <script src="demo-auth.js?v=1.0"></script>
+  <script src="android-bridge.js?v=1.0"></script>
+  <script src="auth-client.js?v=1.1"></script>
   <script src="logger.js?v=14.0"></script>
   <script src="life-engine.js?v=2.1"></script>
   <script src="life-components.js?v=2.1"></script>
-  <script src="app.js?v=14.1"></script>
+  <script src="companion-3d.js?v=1.0"></script>
+  <script src="app.js?v=14.2"></script>
   <script src="modules.js?v=14.0"></script>
 </body>
 </html>
