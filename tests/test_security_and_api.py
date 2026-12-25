@@ -273,6 +273,91 @@ class LifeOSSecurityTests(unittest.TestCase):
             statuses.append(st)
         self.assertIn(429, statuses, f"Expected account lockout 429, got {statuses}")
 
+    def test_07_audit_regressions(self):
+        # 1. Users sharing the same usr_XX prefix must NOT collide on logs/quotes/life_events IDs
+        with server.DB_LOCK:
+            conn = server.get_conn()
+            try:
+                now = server.utc_now_iso()
+                for uid, mail in (("usr_aa1111111111", "p1@example.com"), ("usr_aa2222222222", "p2@example.com")):
+                    conn.execute(
+                        "INSERT INTO users (id, email, display_name, password_hash, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?)",
+                        (uid, mail, uid, server.hash_password("PrefixPass!123"), now, now),
+                    )
+                    server.ensure_user_rows(conn, uid, uid)
+                conn.commit()
+            finally:
+                conn.close()
+        c1 = Client(self.base_url)
+        _, d1, _ = c1.req("POST", "/api/v1/auth/login", {"email": "p1@example.com", "password": "PrefixPass!123"})
+        c1.csrf = d1["csrfToken"]
+        c2 = Client(self.base_url)
+        _, d2, _ = c2.req("POST", "/api/v1/auth/login", {"email": "p2@example.com", "password": "PrefixPass!123"})
+        c2.csrf = d2["csrfToken"]
+
+        self.assertEqual(c1.req("POST", "/api/v1/logs", {"id": "same_log", "summary": "U1"})[0], 200)
+        self.assertEqual(c2.req("POST", "/api/v1/logs", {"id": "same_log", "summary": "U2"})[0], 200)
+        self.assertEqual(c1.req("GET", "/api/v1/logs")[1]["logs"][0]["summary"], "U1")
+        self.assertEqual(c2.req("GET", "/api/v1/logs")[1]["logs"][0]["summary"], "U2")
+
+        self.assertEqual(c1.req("POST", "/api/v1/why", {"quotes": [{"id": "wq1", "quote": "Q1"}]})[0], 200)
+        self.assertEqual(c2.req("POST", "/api/v1/why", {"quotes": [{"id": "wq1", "quote": "Q2"}]})[0], 200)
+        c1_quotes = c1.req("GET", "/api/v1/why")[1]["quotes"]
+        self.assertEqual(c1_quotes[0]["quote"], "Q1")
+        # Round-trip GET -> POST must NOT compound usr_..._usr_... prefix!
+        self.assertEqual(c1.req("POST", "/api/v1/why", {"quotes": c1_quotes})[0], 200)
+        c1_quotes_rt = c1.req("GET", "/api/v1/why")[1]["quotes"]
+        self.assertEqual(c1_quotes_rt[0]["id"], c1_quotes[0]["id"])
+
+        self.assertEqual(c1.req("PUT", "/api/v1/workspace", {"state": {"lifeEvents": [{"id": "ev1", "summary": "E1", "delta": 5}]}})[0], 200)
+        self.assertEqual(c2.req("PUT", "/api/v1/workspace", {"state": {"lifeEvents": [{"id": "ev1", "summary": "E2", "delta": 9}]}})[0], 200)
+        with server.DB_LOCK:
+            conn = server.get_conn()
+            try:
+                cnt = conn.execute("SELECT COUNT(*) FROM life_events WHERE user_id IN ('usr_aa1111111111','usr_aa2222222222')").fetchone()[0]
+                self.assertEqual(cnt, 2)
+            finally:
+                conn.close()
+
+        # 2. Expired refresh token must return 401
+        mob, st_m, _ = self._register("expref@example.com", "RefreshPass!123", "Mob", mode="bearer")
+        self.assertEqual(st_m, 201)
+        with server.DB_LOCK:
+            conn = server.get_conn()
+            try:
+                conn.execute("UPDATE user_sessions SET refresh_expires_at='2020-01-01T00:00:00+00:00' WHERE user_id=(SELECT id FROM users WHERE email='expref@example.com')")
+                conn.commit()
+            finally:
+                conn.close()
+        self.assertEqual(mob.req("POST", "/api/v1/auth/refresh", {"refreshToken": mob.refresh})[0], 401)
+
+        # 3. CSV formula injection prefixed with single quote
+        csv_txt = server.build_structured_csv({"tasks": [{"id": "t1", "title": "=CMD|' /C calc'!A0"}]}, [{"id": "q1", "quote": "@evil"}])
+        self.assertIn("'=CMD|", csv_txt)
+        self.assertIn("'@evil", csv_txt)
+
+        # 4. db_get_logs keeps newest entries when capped
+        for i in range(5):
+            c1.req("POST", "/api/v1/logs", {"id": f"ord_{i}", "timestamp": f"2099-12-24T10:0{i}:00+00:00", "summary": f"S{i}"})
+        newest = server.db_get_logs("usr_aa1111111111", limit=2)
+        self.assertEqual([x["summary"] for x in newest], ["S3", "S4"])
+
+        # 5. Oversized auth body rejected before reading
+        anon = Client(self.base_url)
+        st_big, _, _ = anon.req("POST", "/api/v1/auth/login", {"email": "x@example.com", "password": "A" * 20000})
+        self.assertEqual(st_big, 400)
+
+        # 6. Invalid workStart/workEnd rejected
+        st_bad_pref, _, _ = c1.req("PATCH", "/api/v1/me/preferences", {"workStart": "99:99"})
+        self.assertEqual(st_bad_pref, 400)
+
+        # 7. RateLimiter stale-key eviction sweeps expired entries
+        rl = server.RateLimiter()
+        rl.allow("b", "old_ip", 5, 0)
+        for i in range(500):
+            rl.allow("b", f"ip_{i}", 5, 60)
+        self.assertNotIn(("b", "old_ip"), rl._hits)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

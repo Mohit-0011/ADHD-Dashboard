@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS user_sessions (
   created_at TEXT NOT NULL,
   last_used_at TEXT NOT NULL,
   expires_at TEXT NOT NULL,
+  refresh_expires_at TEXT,
   revoked_at TEXT,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
