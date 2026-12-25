@@ -45,7 +45,7 @@
   }
 
   async function postToServer(entry) {
-    if (window.LIFEOS_STATIC_DEMO || location.protocol === 'file:') return false;
+    if (location.protocol === 'file:') return false;
     try {
       const api = window.LifeOSAuth?.apiFetch || fetch;
       const res = await api('/api/v1/logs', {
@@ -71,7 +71,7 @@
   }
 
   async function syncFromServer() {
-    if (window.LIFEOS_STATIC_DEMO || location.protocol === 'file:') {
+    if (location.protocol === 'file:') {
       logs = loadLogs();
       return logs;
     }
@@ -100,7 +100,7 @@
   async function clearAll(recordReset = true) {
     logs = [];
     saveLogs();
-    if (!window.LIFEOS_STATIC_DEMO && location.protocol !== 'file:') {
+    if (location.protocol !== 'file:') {
       try {
         const api = window.LifeOSAuth?.apiFetch || fetch;
         await api('/api/v1/logs/clear', { method: 'POST' });

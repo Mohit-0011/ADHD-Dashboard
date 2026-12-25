@@ -697,9 +697,22 @@
     const node = tree.nodes[target.nodeId];
     if (node) {
       if (target.kind === 'tracker_update' && target.valueBefore != null) {
-        node.currentValue = safeNum(target.valueBefore, 0);
         node.trackerHistory = node.trackerHistory || {};
-        node.trackerHistory[target.dateKey] = node.currentValue;
+        const dayEvs = (tree.ledger || []).filter(
+          (e) => e.nodeId === target.nodeId && e.dateKey === target.dateKey && e.kind === 'tracker_update'
+        );
+        let nextVal = safeNum(dayEvs[0]?.valueBefore, safeNum(target.valueBefore, 0));
+        for (const e of dayEvs) {
+          if (e.id === target.id || e.revertedBy) continue;
+          nextVal += safeNum(e.valueAfter, 0) - safeNum(e.valueBefore, 0);
+        }
+        nextVal = Math.max(0, nextVal);
+        node.trackerHistory[target.dateKey] = nextVal;
+        const todayKey = getEffectiveDateKey(nowIso, tree.timezone, tree.cutoffHour);
+        const hasLaterDay = Object.keys(node.trackerHistory).some((k) => k > target.dateKey);
+        if (target.dateKey === todayKey || !hasLaterDay) {
+          node.currentValue = nextVal;
+        }
       }
       if (target.kind === 'milestone') {
         node.completedAt = null;

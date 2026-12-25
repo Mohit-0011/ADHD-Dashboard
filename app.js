@@ -312,9 +312,9 @@
   let workspaceSaver = null;
 
   function persistStateSnapshot() {
-    if (!window.LIFEOS_STATIC_DEMO && location.protocol !== 'file:' && !workspaceHydrated) return;
+    if (location.protocol !== 'file:' && !workspaceHydrated) return;
     try { localStorage.setItem(activeStorageKey, JSON.stringify(state)); } catch (_) {}
-    if (!window.LIFEOS_STATIC_DEMO && location.protocol !== 'file:' && workspaceHydrated && workspaceSaver) {
+    if (location.protocol !== 'file:' && workspaceHydrated && workspaceSaver) {
       workspaceSaver.schedule();
     }
   }
@@ -324,7 +324,7 @@
     api.onSyncStatus((status, msg) => {
       const pill = $('#railSyncPill');
       if (!pill) return;
-      pill.textContent = status === 'saved' ? 'Cloud · Saved ✓' : status === 'saving' ? `Cloud · ${msg || 'Saving…'}` : status === 'error' ? `Cloud · ${msg || 'Save failed'}` : status === 'offline' ? 'Cloud · Offline cache' : 'Cloud · Ready';
+      pill.textContent = api.isDemoMode?.() ? 'Demo · Local PBKDF2' : (status === 'saved' ? 'Cloud · Saved ✓' : status === 'saving' ? `Cloud · ${msg || 'Saving…'}` : status === 'error' ? `Cloud · ${msg || 'Save failed'}` : status === 'offline' ? 'Cloud · Offline cache' : 'Cloud · Ready');
       pill.style.color = status === 'error' ? '#fb7185' : status === 'saved' ? '#10b981' : 'var(--text-muted)';
     });
     workspaceSaver = api.createAutosaver(async () => {
@@ -333,7 +333,7 @@
         body: { state, revision: workspaceRevision },
       });
       if (status === 401) {
-        location.href = '/auth.html?next=/index.html';
+        location.href = './auth.html?next=./index.html';
         throw Object.assign(new Error('Session expired'), { retryable: false });
       }
       if (status === 409 && data?.state) {
@@ -348,11 +348,11 @@
     }, 550);
   }
   function syncWhyToServer() {
-    if (window.LIFEOS_STATIC_DEMO || location.protocol === 'file:' || !window.LifeOSAuth?.getUser()) return;
+    if (location.protocol === 'file:' || !window.LifeOSAuth?.getUser()) return;
     window.LifeOSAuth.apiFetch('/api/v1/why', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quotes: state.whyQuotes || [] }) }).catch(() => {});
   }
   async function hydrateWhyFromServer() {
-    if (window.LIFEOS_STATIC_DEMO || location.protocol === 'file:' || !window.LifeOSAuth?.getUser()) return;
+    if (location.protocol === 'file:' || !window.LifeOSAuth?.getUser()) return;
     try {
       const res = await window.LifeOSAuth.apiFetch('/api/v1/why');
       if (res.ok) {
@@ -462,6 +462,8 @@
     }
     document.documentElement.setAttribute('data-theme', state.theme || 'light');
     document.documentElement.setAttribute('data-mood-sky', state.sky || 'day');
+    window.LifeOSAndroid?.syncStatusBar?.(state.theme || 'light');
+    syncCompanionDock();
     updateDialCenter();
   }
 
@@ -805,12 +807,9 @@
           <div class="tr-month-collapse ${isExp?'is-open':''}" style="display:${isExp?'block':'none'};"><div style="padding-top:6px;"><div class="tr-month-grid">${moHtml}</div></div></div>
         </div>`;
       const upd = (next) => {
-        window.PlannerModules?.recordUndo?.(`Tracker ${tr.name}`);
         const wasDone = tr.goal > 0 && tr.value >= tr.goal;
-        const delta = next - (tr.value || 0);
         tr.value = Math.max(0, next); tr.history = tr.history || {}; tr.history[todayKey] = tr.value;
         const topic = tr.topic || inferTopic(tr.name);
-        if (delta > 0) window.PlannerModules?.bumpGoalForTopic?.(topic, 5, tr.goalId);
         if (!wasDone && tr.goal > 0 && tr.value >= tr.goal) addLifeEvent(topic, 'effort', `Hit daily ${tr.name} goal!`, 25);
         saveAndLog('tracker', 'update', `${tr.name}: ${tr.value}/${tr.goal} ${tr.unit}`);
         renderTrackers(); renderHeroStats(); window.PlannerModules?.renderLifeOS?.();
@@ -855,7 +854,6 @@
         goal: Math.max(1, Number(fd.get('goal')) || 10), step: Math.max(1, Number(fd.get('step')) || 1),
       };
       if (!p.name) return;
-      window.PlannerModules?.recordUndo?.(`${ex ? 'Edit' : 'Add'} tracker ${p.name}`);
       if (ex) Object.assign(ex, p); else state.trackers.push({ id: `tr_${Date.now()}`, value: 0, history: {}, ...p });
       saveAndLog('tracker', ex ? 'edit' : 'add', `${ex ? 'Edited' : 'Added'} tracker "${p.name}" (${p.topic})`);
       renderTrackers(); window.PlannerModules?.renderLifeOS?.(); closeModal();
@@ -1001,14 +999,13 @@
       </div>`).join('');
     grid.querySelectorAll('.habit-tile').forEach((tile) => tile.addEventListener('click', () => {
       const h = state.habits.find((x) => x.id === tile.dataset.hid); if (!h) return;
-      window.PlannerModules?.recordUndo?.(`Habit ${h.name}`);
       h.days[tIdx] = 1; h.streak = (h.streak || 0) + 1;
       const topic = h.topic || inferTopic(h.name);
-      window.PlannerModules?.bumpGoalForTopic?.(topic, 8, h.goalId);
       addLifeEvent(topic, 'effort', `Completed habit: ${h.name} (${h.streak}d streak)`, 15);
       saveAndLog('habit', 'check', `Completed habit "${h.name}"`);
       renderHabits(); renderHeroStats(); renderLoggedTodayTray(); window.PlannerModules?.renderLifeOS?.();
-      showToast(`${h.name} logged!`, '+15 XP · Goal boosted · moved to tray', h.icon, h.color);
+      showToast(`${h.name} logged!`, '+15 XP · moved to tray', h.icon, h.color);
+      if (window.LifeOSCompanion?.hasSkill?.(state, 'momentum_spark')) companionStage?.celebrate?.();
     }));
   }
 
@@ -1019,8 +1016,75 @@
     notifiedKeys.add(key);
     playGentleChime();
     showToast(title, body, '🔔', '#f0446a');
+    showCompanionBubble(title, body, 9000);
+    companionStage?.nudge?.();
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try { new Notification(title, { body }); } catch (_) {}
+    }
+  }
+
+  /* 3D COMPANION DOCK (day/theme/weather synced + deadlines/reminders/breather bubble) */
+  let companionStage = null;
+  let compBubbleTimer = null;
+  let compHiddenForSession = false;
+  function showCompanionBubble(title, body, ms = 7500) {
+    const comp = window.LifeOSCompanion?.ensureState?.(state);
+    if (!comp || comp.muted || !comp.dockEnabled || compHiddenForSession) return;
+    const el = $('#companionBubble');
+    if (!el) return;
+    $('#cbTitle').textContent = title;
+    $('#cbBody').textContent = body || '';
+    el.classList.remove('hidden');
+    if (compBubbleTimer) clearTimeout(compBubbleTimer);
+    compBubbleTimer = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+  function updateCompanionDeadlineWhisper() {
+    const C = window.LifeOSCompanion;
+    if (!C || !state) return;
+    const comp = C.ensureState(state);
+    if (comp.muted || !comp.dockEnabled || compHiddenForSession) return;
+    const horizonMs = C.hasSkill(state, 'deadline_scout') ? 24 * 3600000 : 2 * 3600000;
+    const now = Date.now();
+    const upcoming = [];
+    (state.tasks || []).filter((t) => !t.done && t.dueDate).forEach((t) => upcoming.push({ title: t.title, ts: new Date(t.dueDate).getTime() }));
+    (state.deadlines || []).filter((d) => !d.done && d.dueDate).forEach((d) => upcoming.push({ title: d.title, ts: new Date(d.dueDate).getTime() }));
+    (state.attention || []).filter((a) => a.dueDate).forEach((a) => upcoming.push({ title: a.title, ts: new Date(a.dueDate).getTime() }));
+    upcoming.sort((a, b) => a.ts - b.ts);
+    const next = upcoming.find((u) => Number.isFinite(u.ts) && u.ts - now <= horizonMs);
+    if (next) {
+      const diffM = Math.round((next.ts - now) / 60000);
+      const when = diffM <= 0 ? 'Overdue' : diffM < 60 ? `in ${diffM}m` : `in ${Math.round(diffM / 60)}h`;
+      showCompanionBubble(diffM <= 0 ? 'Gentle nudge' : 'Heads up', `${next.title} (${when})`, 8000);
+    }
+  }
+  function syncCompanionDock() {
+    const C = window.LifeOSCompanion;
+    const dock = $('#companionDock');
+    if (!C || !dock) return;
+    const comp = C.ensureState(state);
+    const show = Boolean(comp.dockEnabled && !compHiddenForSession);
+    dock.classList.toggle('hidden', !show);
+    if (!show) return;
+    const env = C.ENV_PRESETS[state.sky] ? state.sky : 'day';
+    const budget = C.getBudget(state);
+    if ($('#companionNameChip')) $('#companionNameChip').textContent = `${comp.name || 'Lumi'} · Lv${budget.level}`;
+    if (!companionStage) {
+      companionStage = C.createStage($('#companionDockCanvas'), {
+        config: comp,
+        env,
+        meta: { mood: state.selectedMoodScore || 4, streak: budget.streak, focusing: Boolean(timerInterval), level: budget.level },
+        onClick: () => {
+          if (C.hasSkill(state, 'calm_breather')) {
+            showCompanionBubble('Calm breath (4-7-8)', 'Inhale 4s · Hold 7s · Exhale 8s', 9000);
+          } else {
+            updateCompanionDeadlineWhisper();
+          }
+        },
+      });
+    } else {
+      companionStage.setConfig(comp);
+      companionStage.setEnv(env);
+      companionStage.updateMeta({ mood: state.selectedMoodScore || 4, streak: budget.streak, focusing: Boolean(timerInterval), level: budget.level });
     }
   }
   function checkDueAlerts() {
@@ -1107,7 +1171,7 @@
   }
 
   async function hydrateCalendarFromServer() {
-    if (window.LIFEOS_STATIC_DEMO || location.protocol === 'file:' || !window.LifeOSAuth?.getUser()) return;
+    if (location.protocol === 'file:' || !window.LifeOSAuth?.getUser()) return;
     try {
       const api = window.LifeOSAuth.apiFetch;
       const [sr, er] = await Promise.all([
@@ -1544,7 +1608,6 @@
         e.preventDefault(); const fd = new FormData(e.target);
         const topic = String(fd.get('topic') || 'health');
         const name = String(fd.get('n')).trim(); if (!name) return;
-        window.PlannerModules?.recordUndo?.(`Add habit ${name}`);
         state.habits.push({ id:`h_${Date.now()}`, name, goal:String(fd.get('g')), icon:String(fd.get('i')), topic, goalId:String(fd.get('goalId')||''), tint:'#e0f2fe', color:'#0ea5e9', streak:0, days:[0,0,0,0,0,0,0] });
         saveAndLog('habit','add',`Added habit "${name}" (${topic})`);
         renderHabits(); window.PlannerModules?.renderLifeOS?.(); closeModal();
@@ -1647,7 +1710,7 @@
         imageUrl: fileId ? '' : imageUrl,
       };
       let savedOk = false;
-      if (!window.LIFEOS_STATIC_DEMO && location.protocol !== 'file:') {
+      if (location.protocol !== 'file:') {
         try {
           const res = await window.LifeOSAuth.apiFetch('/api/v1/journal', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1674,9 +1737,13 @@
       renderHeroStats(); window.PlannerModules?.renderLifeOS?.();
       showToast('Life entry saved', `${entry.date} · +20 Growth pts`, '🌤️', '#009975');
     });
-    $('#openJournalPageBtn')?.addEventListener('click', () => { if (window.LIFEOS_STATIC_DEMO) setView('journal'); else window.location.href = 'journal.html'; });
-    $('#openLogsPageBtn')?.addEventListener('click', () => { if (window.LIFEOS_STATIC_DEMO) openDataModal('logs'); else window.location.href = 'logs.html'; });
-    $('#openProfilePageBtn')?.addEventListener('click', () => { if (window.LIFEOS_STATIC_DEMO) showToast('Static demo', 'Run server.py locally for full account & cloud sync.', '◎', '#38bdf8'); else window.location.href = 'profile.html'; });
+    $('#openJournalPageBtn')?.addEventListener('click', () => { window.location.href = 'journal.html'; });
+    $('#openCompanionPageBtn')?.addEventListener('click', () => { window.location.href = 'companion.html'; });
+    $('#openLogsPageBtn')?.addEventListener('click', () => { window.location.href = 'logs.html'; });
+    $('#openProfilePageBtn')?.addEventListener('click', () => { window.location.href = 'profile.html'; });
+    $('#compHideDockBtn')?.addEventListener('click', () => { compHiddenForSession = true; $('#companionDock')?.classList.add('hidden'); });
+    $('#companionBubble')?.addEventListener('click', () => { $('#companionBubble')?.classList.add('hidden'); setView('deadlines'); });
+    $$('#mobileTabBar [data-mob-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.mobView)));
     $('#drawerLogoutBtn')?.addEventListener('click', () => { window.LifeOSAuth?.logout(); });
     $('#openDataBtn').addEventListener('click', () => openDataModal('export'));
     $('#openSettingsBtn').addEventListener('click', openSettingsModal);
@@ -1722,6 +1789,8 @@
     renderMood(); renderWeekFocus(); renderNotes(); renderLoggedTodayTray(); renderHeroStats(); syncNotifBtnLabel();
     window.PlannerModules?.renderAll?.();
     window.LifeUI?.renderAll?.();
+    syncCompanionDock();
+    window.LifeOSAndroid?.scheduleAlerts?.(state);
   }
 
   /* MOVABLE WIDGETS (Center + Right Sidebar drag-and-drop reorder persisted!) */
@@ -1795,16 +1864,7 @@
   initAmbientStars(); initAmbientWeather(); bindEvents(); initCloudAutosave();
 
   async function bootApp() {
-    if (window.LIFEOS_STATIC_DEMO) {
-      activeStorageKey = `${STORAGE_KEY}:gh_demo`;
-      try {
-        const raw = localStorage.getItem(activeStorageKey);
-        state = raw ? { ...getStartingState(), ...JSON.parse(raw) } : getSampleState();
-      } catch (_) { state = getSampleState(); }
-      if ($('#railUserName')) $('#railUserName').textContent = state.userName || 'Life OS Demo';
-      if ($('#railSyncPill')) $('#railSyncPill').textContent = 'Demo · Saved in browser';
-      workspaceHydrated = true;
-    } else if (location.protocol !== 'file:' && window.LifeOSAuth) {
+    if (location.protocol !== 'file:' && window.LifeOSAuth) {
       const meRes = await window.LifeOSAuth.loadMe(true);
       if (!meRes) return; // redirecting to /auth.html
       const u = meRes.user;
@@ -1841,6 +1901,7 @@
         getTree: () => state.lifeTree,
         commit: (action, summary) => {
           state.lifePoints = window.LifeEngine.computeNodeMetrics(state.lifeTree, window.LifeEngine.ROOT_ID).lifeScore;
+          if (window.LifeOSCompanion?.hasSkill?.(state, 'momentum_spark')) companionStage?.celebrate?.();
           saveAndLog('life_os', action, summary);
           renderHeroStats();
           window.LifeUI?.renderAll?.();
@@ -1848,11 +1909,11 @@
         openSearch: openSearchModal,
         openWhy: () => window.PlannerModules?.openWhyModal?.(),
         openAlerts: () => setView('deadlines'),
-        openProfile: () => { if (window.LIFEOS_STATIC_DEMO) showToast('Static demo', 'Changes save in your browser. Run server.py for cloud accounts.', '◎', '#38bdf8'); else window.location.href = 'profile.html'; },
+        openProfile: () => { window.location.href = 'profile.html'; },
         toast: showToast,
       });
     }
-    initMovableWidgets(); renderAll();
+    initMovableWidgets(); renderAll(); updateCompanionDeadlineWhisper();
     if (workspaceRevision === 0 || migratedNow) persistStateSnapshot();
     hydrateWhyFromServer(); hydrateCalendarFromServer();
     window.ActivityLogger?.syncFromServer();

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life OS — Life Journal Feed</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: linear-gradient(155deg, #f3f6ff 0%, #fffaf5 52%, #eefbf7 100%);
+      --card: #ffffff;
+      --border: #e6ebf5;
+      --text: #151926;
+      --muted: #647087;
+      --blue: #2347f5;
+      --mint: #009975;
+      --amber: #d97706;
+      --coral: #f0446a;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgba(35,71,245,0.28) transparent; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: rgba(35,71,245,0.25); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(35,71,245,0.48); background-clip: content-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--sans); padding: 24px clamp(14px, 4vw, 48px) 64px; }
+    .wrap { max-width: 1020px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px 22px;
+      box-shadow: 0 10px 30px rgba(24,42,84,0.06);
+    }
+    h1 { font-family: var(--serif); font-size: 34px; font-weight: 400; margin: 0; line-height: 1; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: #f6f8fc; color: var(--text);
+      border-radius: 99px; padding: 8px 14px; font-size: 12px; font-weight: 700;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:hover { border-color: var(--blue); color: var(--blue); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px;
+    }
+    .toolbar select, .toolbar input {
+      border: 1px solid var(--border); background: #f8fafd; color: var(--text);
+      border-radius: 99px; padding: 7px 12px; font-size: 12px; font-weight: 600; outline: none;
+    }
+    .toolbar input[type='search'] { flex: 1; min-width: 180px; }
+    .day-group { display: flex; flex-direction: column; gap: 10px; }
+    .day-heading {
+      display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 24px;
+      padding-left: 4px; margin-top: 6px;
+    }
+    .day-heading span { font-family: var(--sans); font-size: 11px; font-weight: 700; color: var(--muted); }
+    .entry-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px 20px;
+      box-shadow: 0 10px 26px rgba(24,42,84,0.05); display: flex; flex-direction: column; gap: 12px;
+    }
+    .entry-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
+      background: #f3f6fc; border: 1px solid var(--border);
+    }
+    .badge.good { background: rgba(0,153,117,0.12); color: var(--mint); border-color: rgba(0,153,117,0.22); }
+    .badge.maya { background: rgba(245,158,11,0.14); color: var(--amber); border-color: rgba(245,158,11,0.25); }
+    .badge.slip { background: rgba(240,68,106,0.12); color: var(--coral); border-color: rgba(240,68,106,0.25); }
+    .q-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .q-block {
+      padding: 11px 13px; border-radius: 14px; background: #f8fafd; border: 1px solid #edf1f8;
+    }
+    .q-lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .q-val { font-size: 13px; line-height: 1.48; white-space: pre-wrap; }
+    .entry-img {
+      max-width: 100%; max-height: 360px; border-radius: 14px; object-fit: cover;
+      border: 1px solid var(--border); display: block;
+    }
+    .del-btn { border: none; background: transparent; color: var(--coral); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .empty { padding: 40px; text-align: center; color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 20px; }
+  </style>
+<script>window.LIFEOS_STATIC_DEMO = true;</script>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Life Journal Feed</h1>
+        <div class="sub">Day-wise reflections saved in <strong>lifeos.db → journal_entries</strong></div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="index.html">← Dashboard</a>
+        <a class="btn" href="profile.html">Account</a>
+        <a class="btn" href="logs.html">Activity Logs</a>
+        <a class="btn" href="/api/v1/export?format=journal">Export JSON</a>
+        <a class="btn primary" href="/api/v1/export?format=csv">Export CSV</a>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <input type="search" id="searchBox" placeholder="Search reflections, lessons, Prabhu ki Maya..." />
+      <select id="sortSel">
+        <option value="newest">Sort: Newest first</option>
+        <option value="oldest">Sort: Oldest first</option>
+        <option value="rating_desc">Sort: Best days first</option>
+        <option value="rating_asc">Sort: Hardest days first</option>
+        <option value="nofap">Sort: No Fap status</option>
+      </select>
+      <select id="ratingSel">
+        <option value="all">Day: All</option>
+        <option value="AMAZING">🌟 AMAZING</option>
+        <option value="GOOD">☀️ GOOD</option>
+        <option value="OKAY">🌤️ OKAY</option>
+        <option value="INTENSE">⚡ INTENSE</option>
+        <option value="ROUGH">🌧️ ROUGH</option>
+      </select>
+      <select id="nofapSel">
+        <option value="all">No Fap: All</option>
+        <option value="Clean">💪🏻 Clean</option>
+        <option value="Urge Resisted">🔥 Urge Resisted</option>
+        <option value="Slip">↺ Slip</option>
+      </select>
+      <label class="btn" style="padding:6px 12px;">
+        <input type="checkbox" id="hasImgChk" style="margin:0;" /> 📷 With photo
+      </label>
+    </div>
+
+    <div id="feedHost"></div>
+  </div>
+
+  <script src="demo-auth.js?v=1.0"></script>
+  <script src="android-bridge.js?v=1.0"></script>
+  <script src="auth-client.js?v=1.1"></script>
+  <script>
+    (() => {
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const fmtDay = (iso) => {
+        const d = new Date(iso + 'T12:00:00');
+        return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      };
+
+      async function load() {
+        const params = new URLSearchParams({
+          sort: document.getElementById('sortSel').value,
+          rating: document.getElementById('ratingSel').value,
+          noFap: document.getElementById('nofapSel').value,
+          hasImage: document.getElementById('hasImgChk').checked ? '1' : '0',
+          q: document.getElementById('searchBox').value.trim(),
+        });
+        let entries = [];
+        try {
+          const res = await window.LifeOSAuth.apiFetch('/api/v1/journal?' + params.toString());
+          if (res.status === 401) { location.href = './auth.html?next=./journal.html'; return; }
+          if (res.ok) entries = (await res.json()).entries || [];
+        } catch (_) {}
+        render(entries);
+      }
+
+      function render(entries) {
+        const host = document.getElementById('feedHost');
+        if (!entries.length) {
+          host.innerHTML = '<div class="empty">No journal entries match yet. Fill the <strong>Life</strong> form on the Dashboard to start your feed.</div>';
+          return;
+        }
+        const groups = new Map();
+        entries.forEach((e) => {
+          const k = e.date || 'Undated';
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k).push(e);
+        });
+        host.innerHTML = '';
+        for (const [dateKey, list] of groups.entries()) {
+          const sec = document.createElement('section');
+          sec.className = 'day-group';
+          sec.innerHTML = `<div class="day-heading">${esc(fmtDay(dateKey))}<span>${list.length} entr${list.length===1?'y':'ies'}</span></div>`;
+          list.forEach((e) => {
+            const card = document.createElement('article');
+            card.className = 'entry-card';
+            const blocks = [
+              ['💭 What Happened TODAY', e.whatHappened],
+              ['🌹 What did I learn about me?', e.learned],
+              ['⚠️ Mistakes?', e.mistakes],
+              ['🔁 Needs to change', e.needsChange],
+              ['🕉️ Prabhu ki Maya', e.prabhuKiMaya],
+              ['📷 Something to remember', e.remember],
+            ].filter(([, val]) => val && String(val).trim());
+            card.innerHTML = `
+              <div class="entry-top">
+                <div class="badges">
+                  <span class="badge">${esc(e.happyEmoji)} ${esc(e.happyStatus)}</span>
+                  <span class="badge good">${esc(e.dayRatingEmoji)} ${esc(e.dayRating)}</span>
+                  <span class="badge ${e.noFap === 'Slip' ? 'slip' : 'maya'}">💪🏻 No Fap: ${esc(e.noFap)}</span>
+                  ${e.time ? `<span class="badge">${esc(e.time)}</span>` : ''}
+                </div>
+                <button class="del-btn" data-id="${esc(e.id)}">Delete</button>
+              </div>
+              <div class="q-grid">
+                ${blocks.map(([lbl, val]) => `<div class="q-block"><div class="q-lbl">${lbl}</div><div class="q-val">${esc(val)}</div></div>`).join('')}
+              </div>
+              ${e.imageUrl ? `<img class="entry-img" src="${esc(e.imageUrl)}" alt="Memory photo" loading="lazy" />` : ''}
+            `;
+            card.querySelector('.del-btn').addEventListener('click', async () => {
+              await window.LifeOSAuth.apiFetch('/api/v1/journal/' + encodeURIComponent(e.id), { method: 'DELETE' });
+              load();
+            });
+            sec.appendChild(card);
+          });
+          host.appendChild(sec);
+        }
+      }
+
+      ['searchBox', 'sortSel', 'ratingSel', 'nofapSel', 'hasImgChk'].forEach((id) => {
+        document.getElementById(id).addEventListener(id === 'searchBox' ? 'input' : 'change', load);
+      });
+      window.LifeOSAuth.loadMe(true).then((me) => { if (me) load(); });
+    })();
+  </script>
+</body>
+</html>

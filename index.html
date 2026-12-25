@@ -12,6 +12,7 @@
   />
   <link rel="stylesheet" href="styles.css?v=12.0" />
   <link rel="stylesheet" href="life-ui.css?v=2.2" />
+<script>window.LIFEOS_STATIC_DEMO = true;</script>
 </head>
 <body>
   <!-- Ambient Full-Page Sky Layer (Sun + Golden Rays OR Single Big Moon + Shooting Stars From Moon Side) -->
@@ -68,6 +69,7 @@
       <button class="drawer-item" id="drawerToggleSideBtn"><span>⇥</span> Toggle Right Panel</button>
       <div class="drawer-sep"></div>
       <button class="drawer-item" id="openJournalPageBtn"><span>✎</span> Journal Feed ↗</button>
+      <button class="drawer-item" id="openCompanionPageBtn"><span>✦</span> Companion &amp; Upgrades ↗</button>
       <button class="drawer-item" id="openLogsPageBtn"><span>≣</span> Logs &amp; DB ↗</button>
       <button class="drawer-item" id="openProfilePageBtn"><span>◎</span> Account &amp; Security ↗</button>
       <button class="drawer-item" id="openDataBtn"><span>↓</span> Export &amp; Backup <em>E</em></button>
@@ -228,85 +230,6 @@
       <!-- v. REVAMPED LIFE OS PANEL (Directly under Task Matrix!) -->
       <section id="loHomeMount" data-widget="lifeos" data-section="home lifeos"></section>
 
-      <!-- Legacy Life OS mount kept hidden (unified into #loHomeMount v2) -->
-      <section class="card lifeos-card los-obsidian hidden" id="lifeOsCard" data-section="legacy-lifeos">
-        <!-- Minimal Hero Mountain Stage -->
-        <div class="los-hero-stage los-minimal-hero" id="losHeroStage">
-          <div class="los-hero-scrim"></div>
-          <div class="los-hero-top los-min-top">
-            <div class="los-min-title-wrap">
-              <h2 class="los-hero-title">Life OS</h2>
-              <span class="los-lvl-pill" id="losLevelPill">LVL 8</span>
-              <span class="los-streak-chip" id="losStreakChip">6d</span>
-            </div>
-            <div class="los-hero-actions">
-              <button type="button" class="los-obs-btn" id="losUndoBtn" title="Undo last Life OS step" disabled>↶ Undo</button>
-              <button type="button" class="los-obs-btn" id="addTopicBtn">+ Topic</button>
-              <button type="button" class="los-obs-btn" id="lifeEffortBtn">+ Effort</button>
-              <button type="button" class="los-obs-btn is-gold" id="addMmHabitTopBtn">+ Habit</button>
-            </div>
-          </div>
-
-          <div class="los-points-row">
-            <div class="los-big-pts">
-              <span class="los-star">★</span>
-              <strong id="hudPoints">2,450</strong>
-              <span class="los-delta-pill pos" id="hudTodayDelta">↑ +120</span>
-            </div>
-            <div class="los-xp-track-wrap">
-              <div class="los-xp-meta"><span id="losXpMetaLbl">340 / 350 XP</span><span id="hudLastEffort">Today</span></div>
-              <div class="los-xp-bar"><span id="losXpBar" style="width:68%"></span></div>
-            </div>
-          </div>
-
-          <!-- Your Journey Multi-Color Graph + Progress Ring + Quick Goals -->
-          <div class="los-hero-grid">
-            <div class="los-glass-box los-journey-box">
-              <div class="los-box-head">
-                <span>Journey</span>
-                <span class="los-graph-hint" id="losGraphCallout">Hover nodes</span>
-              </div>
-              <svg id="losJourneySvg" viewBox="0 0 540 164" preserveAspectRatio="xMidYMid meet"></svg>
-            </div>
-
-            <div class="los-glass-box los-ring-box">
-              <svg id="losOverallRingSvg" viewBox="0 0 112 112" class="los-ring-svg"></svg>
-              <div class="los-ring-stats">
-                <div><span id="losDoneTodayCount">0/0</span><small>Habits</small></div>
-                <div><span id="losGoalsDoneCount">0/0</span><small>Goals</small></div>
-              </div>
-            </div>
-
-            <div class="los-glass-box los-qgoals-box">
-              <div class="los-box-head">
-                <span>Quick Goals</span>
-                <button type="button" class="los-link-btn" id="addGoalBtn">+ Goal</button>
-              </div>
-              <div class="los-qgoals-list" id="losQuickGoalsList"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Creative Updates Carousel -->
-        <div class="los-carousel-wrap" id="losUpdatesCarousel"></div>
-
-        <!-- 6 Area Mini-KPI Sparkline Cards -->
-        <div class="los-area-strip" id="losAreaStrip"></div>
-
-        <!-- Subtabs -->
-        <div class="los-obs-tabs">
-          <button class="los-tab is-active" data-los-tab="mindmap">Tree Mind Map</button>
-          <button class="los-tab" data-los-tab="activity">Stats &amp; Health</button>
-          <button class="los-tab" data-los-tab="areas">Topics</button>
-          <button class="los-tab" data-los-tab="archive">Archived (<span id="archiveCount">0</span>)</button>
-        </div>
-
-        <div id="losPanelMindmap"></div>
-        <div id="losPanelActivity" class="hidden"></div>
-        <div id="losPanelAreas" class="hidden"></div>
-        <div id="losPanelArchive" class="hidden"></div>
-      </section>
-
       <!-- vi. DEADLINE TRACKER -->
       <section class="card deadline-card hover-desc-host" data-widget="deadlines" data-section="home deadlines">
         <div class="card-head compact">
@@ -366,7 +289,7 @@
             <span class="panel-desc-inline">Saved to separate SQLite journal DB</span>
           </div>
           <div class="head-actions">
-            <span class="muted-hint" style="font-size:11px;">Local browser demo</span>
+            <a class="ghost-btn sm-btn" href="journal.html" style="text-decoration:none;">Revisit Feed ↗</a>
           </div>
         </div>
 
@@ -627,6 +550,31 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
+  <!-- 3D Companion Floating Dock (day/theme/weather synced; deadlines & alerts bubble) -->
+  <div class="companion-dock hidden" id="companionDock" aria-label="3D Companion">
+    <div class="companion-bubble hidden" id="companionBubble" role="status">
+      <div class="cb-title" id="cbTitle"></div>
+      <div class="cb-body" id="cbBody"></div>
+    </div>
+    <div class="companion-stage-wrap">
+      <canvas id="companionDockCanvas" width="112" height="112" title="Click to interact · Companion"></canvas>
+      <div class="companion-mini-btns">
+        <a href="companion.html" class="comp-mini-btn" title="Companion &amp; Upgrades" aria-label="Customize companion">⚙</a>
+        <button type="button" class="comp-mini-btn" id="compHideDockBtn" title="Hide companion" aria-label="Hide companion">×</button>
+      </div>
+    </div>
+    <span class="companion-name-chip" id="companionNameChip">Lumi</span>
+  </div>
+
+  <!-- Shared Mobile / Android Bottom Navigation (visible <= 768px) -->
+  <nav class="mobile-tab-bar" id="mobileTabBar" aria-label="Mobile navigation">
+    <button type="button" data-mob-view="home"><span>⊞</span><small>Matrix</small></button>
+    <button type="button" data-mob-view="lifeos"><span>▲</span><small>Life OS</small></button>
+    <a href="companion.html"><span>✦</span><small>Buddy</small></a>
+    <a href="journal.html"><span>✎</span><small>Journal</small></a>
+    <a href="profile.html"><span>◎</span><small>Account</small></a>
+  </nav>
+
   <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
     <div class="modal-card" id="modalCard">
       <div class="modal-head">
@@ -655,12 +603,14 @@
     <div class="focus-ov-hint">Click anywhere outside to return home</div>
   </div>
 
-  <script>window.LIFEOS_STATIC_DEMO = true;</script>
-  <script src="auth-client.js?v=1.0"></script>
+  <script src="demo-auth.js?v=1.0"></script>
+  <script src="android-bridge.js?v=1.0"></script>
+  <script src="auth-client.js?v=1.1"></script>
   <script src="logger.js?v=14.0"></script>
   <script src="life-engine.js?v=2.1"></script>
   <script src="life-components.js?v=2.1"></script>
-  <script src="app.js?v=14.1"></script>
+  <script src="companion-3d.js?v=1.0"></script>
+  <script src="app.js?v=14.2"></script>
   <script src="modules.js?v=14.0"></script>
 </body>
 </html>

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life OS — Sign In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: radial-gradient(circle at 20% 15%, rgba(56,189,248,0.18), transparent 40%), radial-gradient(circle at 85% 85%, rgba(251,146,60,0.16), transparent 42%), #0b1020;
+      --card: rgba(18, 25, 46, 0.82);
+      --border: rgba(180, 205, 255, 0.16);
+      --text: #eef3ff;
+      --muted: #9fb0d4;
+      --accent: #34d399;
+      --danger: #fb7185;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      background: var(--bg); color: var(--text); font-family: var(--sans);
+    }
+    .auth-shell {
+      width: min(440px, 100%);
+      background: var(--card); border: 1px solid var(--border); border-radius: 26px;
+      padding: 28px 26px; backdrop-filter: blur(22px);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #34d399, #38bdf8); color: #062129;
+    }
+    h1 { font-family: var(--serif); font-size: 32px; font-weight: 400; margin: 0; line-height: 1.05; }
+    .sub { font-size: 12.5px; color: var(--muted); margin: 4px 0 18px; }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px;
+      border-radius: 14px; background: rgba(255,255,255,0.06); margin-bottom: 16px;
+    }
+    .tab {
+      border: none; background: transparent; color: var(--muted); font-weight: 700;
+      padding: 9px; border-radius: 10px; cursor: pointer; font-size: 12.5px;
+    }
+    .tab.is-active { background: rgba(255,255,255,0.14); color: #fff; }
+    form { display: flex; flex-direction: column; gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    input[type='email'], input[type='password'], input[type='text'] {
+      width: 100%; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06); color: var(--text); padding: 11px 12px;
+      font-size: 13.5px; outline: none; font-family: inherit;
+    }
+    input:focus { border-color: var(--accent); }
+    .chk-row { flex-direction: row; align-items: center; gap: 8px; cursor: pointer; color: #dbeafe; }
+    .primary-btn {
+      border: none; border-radius: 12px; padding: 12px; font-size: 13.5px; font-weight: 800;
+      background: linear-gradient(135deg, #34d399, #10b981); color: #052e16; cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.6; cursor: wait; }
+    .link-btn {
+      border: none; background: transparent; color: #7dd3fc; font-size: 12px; font-weight: 600;
+      cursor: pointer; padding: 4px 0; text-align: left;
+    }
+    .msg {
+      padding: 10px 12px; border-radius: 12px; font-size: 12px; line-height: 1.45; margin-bottom: 10px;
+    }
+    .msg.err { background: rgba(251,113,133,0.14); border: 1px solid rgba(251,113,133,0.35); color: #fecdd3; }
+    .msg.ok { background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.35); color: #bbf7d0; }
+    .msg.dev { background: rgba(251,191,36,0.14); border: 1px solid rgba(251,191,36,0.35); color: #fde68a; word-break: break-all; }
+    .hidden { display: none !important; }
+    .foot { margin-top: 14px; font-size: 11px; color: var(--muted); text-align: center; }
+  </style>
+<script>window.LIFEOS_STATIC_DEMO = true;</script>
+</head>
+<body>
+  <main class="auth-shell">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m3 18 5.5-9.5L13 14.5l3-4L21 18H3Z" />
+          <circle cx="17" cy="6" r="1.8" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+      <div>
+        <h1>Life OS</h1>
+      </div>
+    </div>
+    <p class="sub" id="authSub">Your private, cross-device calm workspace.</p>
+
+    <div id="demoNotice" class="msg dev hidden">Local browser demo (WebCrypto PBKDF2, per-browser user isolation). Host <code>/api/v1/</code> for real cloud security &amp; cross-device sync.</div>
+    <div id="msgBox" class="msg hidden"></div>
+    <div id="devTokenBox" class="msg dev hidden"></div>
+
+    <div class="tabs" id="authTabs">
+      <button type="button" class="tab is-active" data-mode="login">Sign In</button>
+      <button type="button" class="tab" data-mode="register">Create Account</button>
+    </div>
+
+    <form id="loginForm">
+      <label>Email <input type="email" name="email" autocomplete="email" required /></label>
+      <label>Password <input type="password" name="password" autocomplete="current-password" required /></label>
+      <button type="button" class="link-btn" id="goForgotBtn">Forgot password?</button>
+      <button type="submit" class="primary-btn">Sign In</button>
+    </form>
+
+    <form id="registerForm" class="hidden">
+      <label>Display Name <input type="text" name="displayName" autocomplete="name" required maxlength="60" /></label>
+      <label>Email <input type="email" name="email" autocomplete="email" required /></label>
+      <label>Password (10+ chars, letter + number/symbol) <input type="password" name="password" autocomplete="new-password" required minlength="10" /></label>
+      <label class="chk-row hidden" id="claimLocalRow">
+        <input type="checkbox" name="claimLocalData" id="claimLocalChk" checked />
+        <span>Import existing local dashboard data into this account</span>
+      </label>
+      <button type="submit" class="primary-btn">Create Account</button>
+    </form>
+
+    <form id="forgotForm" class="hidden">
+      <label>Account Email <input type="email" name="email" autocomplete="email" required /></label>
+      <button type="submit" class="primary-btn">Send Reset Link</button>
+      <button type="button" class="link-btn" id="backLoginFromForgot">← Back to Sign In</button>
+    </form>
+
+    <form id="resetForm" class="hidden">
+      <label>Reset Token <input type="text" name="token" id="resetTokenInput" required /></label>
+      <label>New Password (10+ chars, letter + number/symbol) <input type="password" name="newPassword" autocomplete="new-password" required minlength="10" /></label>
+      <button type="submit" class="primary-btn">Set New Password</button>
+      <button type="button" class="link-btn" id="backLoginFromReset">← Back to Sign In</button>
+    </form>
+
+    <div class="foot">API v1 · Private user-isolated storage · Android-ready</div>
+  </main>
+
+  <script src="demo-auth.js?v=1.0"></script>
+  <script src="android-bridge.js?v=1.0"></script>
+  <script src="auth-client.js?v=1.1"></script>
+  <script>
+    (() => {
+      const qs = new URLSearchParams(location.search);
+      const nextUrl = window.LifeOSAuth.safeNextUrl(qs.get('next'));
+      const isNative = Boolean(window.LifeOSAndroid?.isNative?.());
+      const clientType = isNative ? 'android' : 'web';
+      const msgBox = document.getElementById('msgBox');
+      const devBox = document.getElementById('devTokenBox');
+      if (window.LifeOSAuth.isDemoMode()) {
+        document.getElementById('demoNotice')?.classList.remove('hidden');
+      }
+
+      function showMsg(text, ok = false) {
+        msgBox.textContent = text;
+        msgBox.className = `msg ${ok ? 'ok' : 'err'}`;
+      }
+      function clearMsg() { msgBox.className = 'msg hidden'; devBox.className = 'msg dev hidden'; }
+      function showMode(mode) {
+        clearMsg();
+        document.getElementById('authTabs').classList.toggle('hidden', mode === 'forgot' || mode === 'reset');
+        document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('is-active', t.dataset.mode === mode));
+        ['login', 'register', 'forgot', 'reset'].forEach((m) => {
+          document.getElementById(m + 'Form').classList.toggle('hidden', m !== mode);
+        });
+      }
+
+      document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showMode(t.dataset.mode)));
+      document.getElementById('goForgotBtn').addEventListener('click', () => showMode('forgot'));
+      document.getElementById('backLoginFromForgot').addEventListener('click', () => showMode('login'));
+      document.getElementById('backLoginFromReset').addEventListener('click', () => showMode('login'));
+
+      async function checkHealth() {
+        try {
+          const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/health');
+          if (ok && data.localClaimAvailable) {
+            document.getElementById('claimLocalRow').classList.remove('hidden');
+          }
+        } catch (_) {}
+      }
+
+      async function handleTokenModes() {
+        const mode = qs.get('mode');
+        const tok = qs.get('token') || '';
+        if (mode === 'reset') {
+          showMode('reset');
+          document.getElementById('resetTokenInput').value = tok;
+        } else if (mode === 'verify' && tok) {
+          const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/verify-email', { method: 'POST', body: { token: tok } });
+          showMsg(ok ? 'Email verified! You can sign in or return to dashboard.' : (data.error || 'Invalid token'), ok);
+        } else if (mode === 'email-change' && tok) {
+          const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/confirm-email-change', { method: 'POST', body: { token: tok } });
+          showMsg(ok ? 'Email updated and verified!' : (data.error || 'Invalid token'), ok);
+        }
+      }
+
+      document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearMsg();
+        const fd = new FormData(e.target);
+        const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/login', {
+          method: 'POST',
+          body: { email: fd.get('email'), password: fd.get('password'), clientType },
+        });
+        btn.disabled = false;
+        if (!ok) { showMsg(data.error || 'Sign in failed.'); return; }
+        if (isNative && data.accessToken) await window.LifeOSAndroid.setTokens?.(data.accessToken, data.refreshToken || '');
+        location.href = nextUrl;
+      });
+
+      document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearMsg();
+        const fd = new FormData(e.target);
+        const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/register', {
+          method: 'POST',
+          body: {
+            displayName: fd.get('displayName'),
+            email: fd.get('email'),
+            password: fd.get('password'),
+            claimLocalData: Boolean(document.getElementById('claimLocalChk')?.checked && !document.getElementById('claimLocalRow').classList.contains('hidden')),
+            clientType,
+          },
+        });
+        btn.disabled = false;
+        if (!ok) { showMsg(data.error || 'Registration failed.'); return; }
+        if (isNative && data.accessToken) await window.LifeOSAndroid.setTokens?.(data.accessToken, data.refreshToken || '');
+        location.href = nextUrl;
+      });
+
+      document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearMsg();
+        const fd = new FormData(e.target);
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/forgot-password', {
+          method: 'POST',
+          body: { email: fd.get('email') },
+        });
+        showMsg(data.message || (ok ? 'Check your email.' : 'Error'), ok);
+        if (data.devResetToken) {
+          devBox.innerHTML = `Dev outbox preview: <a style="color:#fde68a;font-weight:700;" href="./auth.html?mode=reset&token=${encodeURIComponent(data.devResetToken)}">Open reset link ↗</a>`;
+          devBox.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('resetForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearMsg();
+        const fd = new FormData(e.target);
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/auth/reset-password', {
+          method: 'POST',
+          body: { token: fd.get('token'), newPassword: fd.get('newPassword') },
+        });
+        showMsg(ok ? (data.message || 'Password reset!') : (data.error || 'Failed.'), ok);
+        if (ok) setTimeout(() => showMode('login'), 900);
+      });
+
+      checkHealth();
+      handleTokenModes();
+    })();
+  </script>
+</body>
+</html>

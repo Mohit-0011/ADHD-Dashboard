@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-mood-sky="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life OS — Companion &amp; Upgrades</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: radial-gradient(circle at 18% 12%, rgba(56,189,248,0.18), transparent 42%), radial-gradient(circle at 86% 85%, rgba(52,211,153,0.14), transparent 44%), #0b1020;
+      --card: rgba(18, 25, 44, 0.84);
+      --border: rgba(180, 205, 255, 0.16);
+      --text: #eef3ff;
+      --muted: #9fb0d4;
+      --accent: #34d399;
+      --sky: #38bdf8;
+      --gold: #fbbf24;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    html[data-theme='light'] {
+      --bg: radial-gradient(circle at 18% 10%, rgba(125,211,252,0.42), transparent 45%), radial-gradient(circle at 86% 84%, rgba(253,224,71,0.28), transparent 45%), #eef4fb;
+      --card: rgba(255, 255, 255, 0.84);
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      font-family: var(--sans); padding: 20px clamp(14px, 3.5vw, 44px) 64px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header, .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+      padding: 18px 22px; backdrop-filter: blur(20px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.24);
+    }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { font-family: var(--serif); font-size: 34px; font-weight: 400; margin: 0; line-height: 1; }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 10px; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 1px solid var(--border); background: rgba(148,163,184,0.14); color: var(--text);
+      border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 700;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn.primary { background: linear-gradient(135deg, #34d399, #10b981); border-color: transparent; color: #052e16; }
+    .btn.is-active { background: var(--sky); border-color: transparent; color: #062129; }
+    .sync-pill {
+      font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 99px;
+      background: rgba(52,211,153,0.16); color: #10b981; border: 1px solid rgba(52,211,153,0.34);
+    }
+    .layout { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+    .stage-box { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 18px; }
+    @media (max-width: 860px) { .stage-box { position: static; } }
+    #compCanvas {
+      width: 100%; height: 320px; border-radius: 20px; cursor: grab; display: block;
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.24); touch-action: none;
+    }
+    #compCanvas:active { cursor: grabbing; }
+    .env-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .env-pill {
+      border: 1px solid var(--border); background: rgba(148,163,184,0.12); color: var(--text);
+      padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .env-pill.is-active { background: var(--sky); color: #062129; border-color: transparent; }
+    .name-row { display: flex; gap: 8px; align-items: center; }
+    input[type='text'] {
+      flex: 1; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(148,163,184,0.12); color: var(--text); padding: 9px 12px; font-size: 13px; outline: none;
+    }
+    .stats-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .st {
+      border-radius: 14px; border: 1px solid var(--border); background: rgba(148,163,184,0.1);
+      padding: 9px 10px; text-align: center;
+    }
+    .st strong { display: block; font-size: 18px; line-height: 1.1; }
+    .st span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px;
+      border-radius: 14px; background: rgba(148,163,184,0.12); margin-bottom: 14px;
+    }
+    .tab {
+      border: none; background: transparent; color: var(--muted); font-weight: 700;
+      padding: 9px; border-radius: 10px; cursor: pointer; font-size: 12.5px;
+    }
+    .tab.is-active { background: rgba(148,163,184,0.22); color: var(--text); }
+    .cat-group { margin-bottom: 16px; }
+    .cat-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+    .item-card {
+      border-radius: 16px; border: 1px solid var(--border); background: rgba(148,163,184,0.08);
+      padding: 12px; display: flex; flex-direction: column; gap: 6px; transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .item-card:hover { transform: translateY(-2px); border-color: var(--sky); }
+    .item-card.is-equipped { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .swatch { display: flex; gap: 4px; height: 14px; }
+    .swatch span { flex: 1; border-radius: 99px; }
+    .item-name { font-size: 13px; font-weight: 800; }
+    .item-desc { font-size: 11px; color: var(--muted); line-height: 1.35; flex: 1; }
+    .item-btn {
+      border: none; border-radius: 10px; padding: 7px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+      background: rgba(148,163,184,0.18); color: var(--text);
+    }
+    .item-btn.buy { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #3b1d02; }
+    .item-btn.equip { background: rgba(56,189,248,0.22); color: var(--text); }
+    .item-btn.equipped { background: linear-gradient(135deg, #34d399, #10b981); color: #052e16; }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(148,163,184,0.08);
+      font-size: 12.5px; margin-bottom: 8px;
+    }
+    .msg { padding: 9px 12px; border-radius: 12px; font-size: 12px; margin-bottom: 10px; background: rgba(52,211,153,0.16); border: 1px solid rgba(52,211,153,0.34); }
+    .msg.err { background: rgba(251,113,133,0.16); border-color: rgba(251,113,133,0.34); }
+    .hidden { display: none !important; }
+  </style>
+<script>window.LIFEOS_STATIC_DEMO = true;</script>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Companion &amp; Upgrades</h1>
+        <div class="sub" id="compSub">Synced to your Life OS XP, streaks, theme &amp; day cycle.</div>
+      </div>
+      <div class="actions">
+        <span class="sync-pill" id="syncPill">Synced</span>
+        <a class="btn" href="index.html">← Dashboard</a>
+        <a class="btn" href="profile.html">Account</a>
+      </div>
+    </header>
+
+    <div id="msgBar" class="msg hidden"></div>
+
+    <div class="layout">
+      <section class="panel stage-box">
+        <canvas id="compCanvas" aria-label="Interactive 3D Companion preview"></canvas>
+        <div class="sub" style="text-align:center;">Drag to rotate · Click to celebrate</div>
+
+        <div class="env-row" id="envPreviewRow" aria-label="Preview environment">
+          <button class="env-pill is-active" data-env="auto">Auto</button>
+          <button class="env-pill" data-env="day">Day</button>
+          <button class="env-pill" data-env="dawn">Dawn</button>
+          <button class="env-pill" data-env="dusk">Dusk</button>
+          <button class="env-pill" data-env="night">Night</button>
+          <button class="env-pill" data-env="rain">Rain</button>
+          <button class="env-pill" data-env="snow">Snow</button>
+        </div>
+
+        <div class="name-row">
+          <input type="text" id="compNameInput" maxlength="24" placeholder="Companion name" />
+          <button class="btn primary" id="saveNameBtn" type="button">Save</button>
+        </div>
+
+        <div class="stats-strip">
+          <div class="st"><strong id="stLevel">1</strong><span>Life Level</span></div>
+          <div class="st"><strong id="stShards">0</strong><span>XP Shards</span></div>
+          <div class="st"><strong id="stStreak">0d</strong><span>Streak</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="tabs">
+          <button class="tab is-active" data-tab="looks">Looks</button>
+          <button class="tab" data-tab="skills">Skills (max 3)</button>
+          <button class="tab" data-tab="settings">Stats &amp; Dock</button>
+        </div>
+
+        <div id="tabLooks"></div>
+        <div id="tabSkills" class="hidden"></div>
+        <div id="tabSettings" class="hidden">
+          <h2>Companion Settings</h2>
+          <label class="toggle-row">
+            <span>Show floating Companion dock on Homepage</span>
+            <input type="checkbox" id="chkDockEnabled" />
+          </label>
+          <label class="toggle-row">
+            <span>Mute deadline &amp; reminder speech bubbles</span>
+            <input type="checkbox" id="chkMuted" />
+          </label>
+          <h2 style="margin-top:16px;">Live Stat Link (Read-only)</h2>
+          <div class="stats-strip" style="margin-bottom:10px;">
+            <div class="st"><strong id="stTotalXp">0</strong><span>Total XP</span></div>
+            <div class="st"><strong id="stSpentXp">0</strong><span>Spent</span></div>
+            <div class="st"><strong id="stFocus">0m</strong><span>Focus Today</span></div>
+          </div>
+          <div class="sub" style="line-height:1.55;">
+            XP Shards equal <strong>Life OS Total XP minus Spent</strong>. Spending shards on looks or ADHD helper skills <strong>never reduces your Life Score or Level</strong>.
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="demo-auth.js?v=1.0"></script>
+  <script src="android-bridge.js?v=1.0"></script>
+  <script src="auth-client.js?v=1.1"></script>
+  <script src="life-engine.js?v=2.1"></script>
+  <script src="companion-3d.js?v=1.0"></script>
+  <script>
+    (() => {
+      const C = window.LifeOSCompanion;
+      const syncPill = document.getElementById('syncPill');
+      const msgBar = document.getElementById('msgBar');
+      let appState = {};
+      let revision = 0;
+      let envPreview = 'auto';
+      let stage = null;
+
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      function showMsg(text, err = false) {
+        msgBar.textContent = text;
+        msgBar.className = `msg ${err ? 'err' : ''}`;
+      }
+
+      function resolvedEnv() {
+        if (envPreview !== 'auto') return envPreview;
+        const sky = appState.sky || 'day';
+        return C.ENV_PRESETS[sky] ? sky : 'day';
+      }
+
+      const saver = window.LifeOSAuth.createAutosaver(async () => {
+        const { ok, status, data } = await window.LifeOSAuth.apiJson('/api/v1/workspace', {
+          method: 'PUT',
+          body: { state: appState, revision },
+        });
+        if (status === 401) { location.href = './auth.html?next=./companion.html'; throw Object.assign(new Error('Sign in required'), { retryable: false }); }
+        if (status === 409 && data?.state) {
+          revision = data.revision;
+          appState = data.state;
+          C.ensureState(appState);
+          renderAll();
+          showMsg('Synced newer workspace from another device.');
+          return;
+        }
+        if (!ok) throw new Error(data?.error || 'Save failed');
+        revision = data.revision;
+      }, 500);
+
+      window.LifeOSAuth.onSyncStatus((status, msg) => {
+        syncPill.textContent = status === 'saved' ? 'Saved ✓' : status === 'saving' ? (msg || 'Saving…') : status === 'error' ? (msg || 'Save failed') : 'Synced';
+      });
+
+      function renderLooks() {
+        const comp = C.ensureState(appState);
+        const budget = C.getBudget(appState);
+        const sections = [
+          { title: 'Species', slot: 'species', items: C.SPECIES },
+          { title: 'Color Palette', slot: 'palette', items: C.PALETTES },
+          { title: 'Aura & Rings', slot: 'aura', items: C.AURAS },
+          { title: 'Accessory', slot: 'accessory', items: C.ACCESSORIES },
+        ];
+        document.getElementById('tabLooks').innerHTML = sections.map((sec) => `
+          <div class="cat-group">
+            <div class="cat-title">${sec.title}</div>
+            <div class="item-grid">
+              ${sec.items.map((it) => {
+                const unlocked = C.isUnlocked(appState, sec.slot, it.id);
+                const equipped = comp[sec.slot] === it.id;
+                const sw = it.primary ? `<div class="swatch"><span style="background:rgb(${it.primary.join(',')})"></span><span style="background:rgb(${it.secondary.join(',')})"></span><span style="background:rgb(${it.accent.join(',')})"></span></div>` : '';
+                const btn = equipped
+                  ? `<button class="item-btn equipped" disabled>Equipped ✓</button>`
+                  : unlocked
+                    ? `<button class="item-btn equip" data-act="equip" data-slot="${sec.slot}" data-id="${it.id}">Equip</button>`
+                    : `<button class="item-btn buy" data-act="buy" data-slot="${sec.slot}" data-id="${it.id}">Unlock · ${it.cost} XP</button>`;
+                return `<div class="item-card ${equipped ? 'is-equipped' : ''}">
+                  ${sw}
+                  <div class="item-name">${it.icon ? `${it.icon} ` : ''}${esc(it.name)}</div>
+                  <div class="item-desc">${esc(it.desc || (it.cost ? `${it.cost} XP shards` : 'Starter item'))}</div>
+                  ${btn}
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('#tabLooks [data-act]').forEach((btn) => {
+          btn.addEventListener('click', () => handleAction(btn.dataset.act, btn.dataset.slot, btn.dataset.id, budget));
+        });
+      }
+
+      function renderSkills() {
+        const comp = C.ensureState(appState);
+        document.getElementById('tabSkills').innerHTML = `
+          <div class="sub" style="margin-bottom:10px;">Active slots: <strong>${comp.equippedSkills.length}/3</strong>. Skills add calm ADHD helpers and visuals without changing Life Score.</div>
+          <div class="item-grid">
+            ${C.SKILLS.map((sk) => {
+              const unlocked = C.isUnlocked(appState, 'skill', sk.id);
+              const eq = comp.equippedSkills.includes(sk.id);
+              const btn = eq
+                ? `<button class="item-btn equipped" data-act="equip" data-slot="skill" data-id="${sk.id}">Active ✓ (Unequip)</button>`
+                : unlocked
+                  ? `<button class="item-btn equip" data-act="equip" data-slot="skill" data-id="${sk.id}">Equip Skill</button>`
+                  : `<button class="item-btn buy" data-act="buy" data-slot="skill" data-id="${sk.id}">Unlock · ${sk.cost} XP</button>`;
+              return `<div class="item-card ${eq ? 'is-equipped' : ''}">
+                <div class="item-name">✦ ${esc(sk.name)}</div>
+                <div class="item-desc">${esc(sk.desc)}</div>
+                ${btn}
+              </div>`;
+            }).join('')}
+          </div>`;
+        document.querySelectorAll('#tabSkills [data-act]').forEach((btn) => {
+          btn.addEventListener('click', () => handleAction(btn.dataset.act, btn.dataset.slot, btn.dataset.id));
+        });
+      }
+
+      function handleAction(act, slot, id) {
+        if (act === 'buy') {
+          const res = C.unlockItem(appState, slot, id);
+          if (!res.ok) { showMsg(res.error, true); return; }
+          C.equipItem(appState, slot, id);
+          stage?.celebrate();
+          showMsg(`Unlocked and equipped! ${res.remaining ?? ''} XP shards left.`);
+        } else {
+          const res = C.equipItem(appState, slot, id);
+          if (!res.ok) { showMsg(res.error, true); return; }
+          stage?.celebrate();
+        }
+        saver.schedule();
+        renderAll();
+      }
+
+      function renderAll() {
+        const comp = C.ensureState(appState);
+        const b = C.getBudget(appState);
+        document.documentElement.setAttribute('data-theme', appState.theme || 'dark');
+        document.documentElement.setAttribute('data-mood-sky', resolvedEnv());
+        document.getElementById('compNameInput').value = comp.name || 'Lumi';
+        document.getElementById('stLevel').textContent = b.level;
+        document.getElementById('stShards').textContent = b.availableXp;
+        document.getElementById('stStreak').textContent = `${b.streak}d`;
+        document.getElementById('stTotalXp').textContent = b.totalXp;
+        document.getElementById('stSpentXp').textContent = b.xpSpent;
+        document.getElementById('stFocus').textContent = `${appState.focusMinutesToday || 0}m`;
+        document.getElementById('chkDockEnabled').checked = comp.dockEnabled !== false;
+        document.getElementById('chkMuted').checked = Boolean(comp.muted);
+        stage?.setConfig(comp);
+        stage?.setEnv(resolvedEnv());
+        stage?.updateMeta({ mood: appState.selectedMoodScore || 4, streak: b.streak, level: b.level });
+        renderLooks();
+        renderSkills();
+      }
+
+      document.querySelectorAll('.tab').forEach((t) => {
+        t.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('is-active', x === t));
+          ['looks', 'skills', 'settings'].forEach((k) => {
+            document.getElementById('tab' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== t.dataset.tab);
+          });
+        });
+      });
+
+      document.querySelectorAll('#envPreviewRow .env-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          envPreview = pill.dataset.env;
+          document.querySelectorAll('#envPreviewRow .env-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
+          stage?.setEnv(resolvedEnv());
+          document.documentElement.setAttribute('data-mood-sky', resolvedEnv());
+        });
+      });
+
+      document.getElementById('saveNameBtn').addEventListener('click', () => {
+        const comp = C.ensureState(appState);
+        comp.name = document.getElementById('compNameInput').value.trim().slice(0, 24) || 'Lumi';
+        saver.schedule();
+        showMsg(`Renamed companion to ${comp.name}.`);
+      });
+
+      document.getElementById('chkDockEnabled').addEventListener('change', (e) => {
+        C.ensureState(appState).dockEnabled = e.target.checked;
+        saver.schedule();
+      });
+
+      document.getElementById('chkMuted').addEventListener('change', (e) => {
+        C.ensureState(appState).muted = e.target.checked;
+        saver.schedule();
+      });
+
+      async function boot() {
+        const me = await window.LifeOSAuth.loadMe(true);
+        if (!me) return;
+        const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/workspace');
+        if (ok && data?.state) {
+          appState = data.state;
+          revision = data.revision || 0;
+        }
+        if (window.LifeEngine) window.LifeEngine.migrateLegacyState(appState);
+        C.ensureState(appState);
+        stage = C.createStage(document.getElementById('compCanvas'), {
+          config: appState.companion,
+          env: resolvedEnv(),
+          interactive: true,
+        });
+        renderAll();
+      }
+      boot();
+    })();
+  </script>
+</body>
+</html>
