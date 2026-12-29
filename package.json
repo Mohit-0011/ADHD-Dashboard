@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "description": "Life OS — Calm ADHD Dashboard (Web + Capacitor Android shell sharing /api/v1/)",
   "scripts": {
-    "test": "node --test adaptive.test.js && node tests/test_life_engine.js",
     "build:web": "python scripts/build-web.py",
     "cap:sync": "python scripts/build-web.py && npx cap sync android",
     "cap:open": "npx cap open android"

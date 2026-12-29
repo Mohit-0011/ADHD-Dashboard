@@ -312,9 +312,9 @@
   let workspaceSaver = null;
 
   function persistStateSnapshot() {
-    if (window.Today?.preview() || (location.protocol !== 'file:' && !workspaceHydrated)) return;
+    if (location.protocol !== 'file:' && !workspaceHydrated) return;
     try { localStorage.setItem(activeStorageKey, JSON.stringify(state)); } catch (_) {}
-    if ((location.protocol !== 'file:' || window.LifeOSAuth?.isDemoMode()) && workspaceHydrated && workspaceSaver) {
+    if (location.protocol !== 'file:' && workspaceHydrated && workspaceSaver) {
       workspaceSaver.schedule();
     }
   }
@@ -365,12 +365,11 @@
   }
 
   function addLifeEvent(area, type, summary, delta = 0) {
-    let event;
     if (state.lifeTree && window.LifeEngine) {
       const secMap = { work: 'career', addiction: 'neg' };
       const mapped = secMap[area] || area;
       const sectorId = state.lifeTree.nodes[mapped] ? mapped : undefined;
-      event = window.LifeEngine.recordExternalEvent(state.lifeTree, { sectorId, delta, summary });
+      window.LifeEngine.recordExternalEvent(state.lifeTree, { sectorId, delta, summary });
       state.lifePoints = window.LifeEngine.computeNodeMetrics(state.lifeTree, window.LifeEngine.ROOT_ID).lifeScore;
     } else {
       state.lifePoints = Math.max(0, (state.lifePoints || 0) + delta);
@@ -383,29 +382,11 @@
     });
     if (state.lifeEvents.length > 200) state.lifeEvents = state.lifeEvents.slice(-200);
     window.LifeUI?.renderAll?.();
-    return event?.id;
-  }
-
-  function setTaskDone(t, done) {
-    if (!!t.done === done) return;
-    t.done = done;
-    if (done) {
-      t.completedAt = new Date().toISOString();
-      t.completionEvent = addLifeEvent('work','effort','Completed task: ' + t.title,t.priority === 'high' ? 25 : 15);
-    } else {
-      if (state.lifeTree && t.completionEvent) {
-        window.LifeEngine.revertEvent(state.lifeTree, t.completionEvent);
-        state.lifePoints = window.LifeEngine.computeNodeMetrics(state.lifeTree, window.LifeEngine.ROOT_ID).lifeScore;
-      }
-      delete t.completedAt;
-      delete t.completionEvent;
-    }
   }
 
   function saveAndLog(category, action, summary, details = {}) {
     persistStateSnapshot();
-    window.Today?.refresh();
-    if (!window.Today?.preview()) window.ActivityLogger?.log(category, action, summary, details);
+    window.ActivityLogger?.log(category, action, summary, details);
   }
 
   const $ = (sel) => document.querySelector(sel);
@@ -955,7 +936,6 @@
       const rec = { id:`ps_${Date.now()}`, taskTitle: ph.isBreak ? ph.label : (t?.title || 'Focus'), phase: ph.key, minutes: mins, status:'completed', completedAt: new Date().toISOString() };
       state.pomodoroSessions.push(rec);
       if (!ph.isBreak) {
-        if (t) t.focusSpent = (Number(t.focusSpent) || 0) + mins;
         state.focusMinutesToday += mins; state.pomoHeatmap[tk] = Number(state.pomoHeatmap[tk]||0) + mins;
         state.moodMap[tk] = { ...(state.moodMap[tk]||{score:0,note:''}), focusMins: Number(state.moodMap[tk]?.focusMins||0) + mins };
         const tc = state.weekFocus.find((d) => d.today); if (tc) tc.hours = +(tc.hours + mins/60).toFixed(2);
@@ -971,8 +951,7 @@
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; saveAndLog('pomodoro','pause','Paused timer'); renderPomodoro(); return; }
     saveAndLog('pomodoro','start',`Started ${getCurrentPhase().label}`);
     if (openOverlayOnStart) openFocusOverlay();
-    const endTime = Date.now() + state.timerRemaining * 1000;
-    timerInterval = setInterval(() => { state.timerRemaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000)); if (state.timerRemaining <= 0) { clearInterval(timerInterval); timerInterval = null; advancePomoPhase(true); } else renderPomodoro(); }, 1000);
+    timerInterval = setInterval(() => { state.timerRemaining -= 1; if (state.timerRemaining <= 0) { clearInterval(timerInterval); timerInterval = null; advancePomoPhase(true); } else renderPomodoro(); }, 1000);
     renderPomodoro();
   }
   function startPomodoroForTask(taskId, mins) {
@@ -1170,7 +1149,7 @@
       : '<div class="empty-state" style="padding:6px;">Nothing completed yet today.</div>';
     body.querySelectorAll('.tray-undo').forEach((btn) => btn.addEventListener('click', () => {
       const { kind, id } = btn.dataset;
-      if (kind === 'task') { const t = state.tasks.find((x) => x.id === id); if (t) setTaskDone(t, false); }
+      if (kind === 'task') { const t = state.tasks.find((x) => x.id === id); if (t) t.done = false; }
       if (kind === 'habit') { const h = state.habits.find((x) => x.id === id); if (h) { h.days[tIdx] = 0; h.streak = Math.max(0, h.streak - 1); } }
       if (kind === 'block') { const b = state.blocks.find((x) => x.id === id); if (b) b.done = false; }
       if (kind === 'reminder') { const a = state.resolvedAttentionToday.find((x) => x.id === id); if (a) { state.resolvedAttentionToday = state.resolvedAttentionToday.filter((x) => x.id !== id); state.attention.push(a); } }
@@ -1201,7 +1180,6 @@
       ]);
       if (sr.ok) gcalSources = (await sr.json()).sources || [];
       if (er.ok) gcalEvents = (await er.json()).events || [];
-      window.Today?.refresh();
       renderTimeline();
     } catch (_) {}
   }
@@ -1522,7 +1500,6 @@
     setTimeout(() => $('#sb')?.focus(), 40);
   }
   function setView(v) {
-    document.body.classList.remove('is-today');
     const isHome = v === 'home';
     const isLifeOsFull = v === 'lifeos';
     document.body.classList.toggle('lo-home-mode', isLifeOsFull);
@@ -1785,12 +1762,7 @@
     $('#resetTimerBtn')?.addEventListener('click', () => { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } state.timerRemaining = (state.pomoCustomMins || getCurrentPhase().mins) * 60; renderPomodoro(); });
     $('#focusOverlay')?.addEventListener('click', (e) => { if (e.target.id === 'focusOverlay' || e.target.classList.contains('focus-heart-ring')) closeFocusOverlay(); });
     $('#focusOvToggleBtn')?.addEventListener('click', (e) => { e.stopPropagation(); toggleTimer(false); });
-    $('#focusOvResetBtn')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-      state.timerRemaining = (state.pomoCustomMins || getCurrentPhase().mins) * 60;
-      renderPomodoro(); persistStateSnapshot(); window.Today?.refresh();
-    });
+    $('#focusOvResetBtn')?.addEventListener('click', (e) => { e.stopPropagation(); if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } state.timerRemaining = (state.pomoCustomMins || getCurrentPhase().mins) * 60; renderPomodoro(); });
     $('#jotForm').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#jotInput'); if (!i.value.trim()) return; state.notes.push({ id:`n_${Date.now()}`, time:nowTimeStr(), text:i.value.trim() }); i.value = ''; saveAndLog('note','add','Added note'); renderNotes(); });
     $('#trayToggleBtn').addEventListener('click', () => {
       trayExpanded = !trayExpanded;
@@ -1803,12 +1775,8 @@
     $('#closeModalBtn').addEventListener('click', closeModal);
     $('#modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
     document.addEventListener('keydown', (e) => {
-      if (document.querySelector('#dayDialog[open]')) return;
       if (e.key === 'Escape') { closeModal(); closeFocusOverlay(); }
       if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
-      if (document.body.classList.contains('is-today') && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'n') {
-        e.preventDefault(); window.Today?.add(); return;
-      }
       if (e.key === '/') { e.preventDefault(); openSearchModal(); }
       if (e.key.toLowerCase() === 'n') { e.preventDefault(); openNewTaskModal('q1'); }
       if (e.key.toLowerCase() === 'e') { e.preventDefault(); openDataModal('export'); }
@@ -1822,7 +1790,6 @@
     window.PlannerModules?.renderAll?.();
     window.LifeUI?.renderAll?.();
     syncCompanionDock();
-    window.Today?.refresh();
     window.LifeOSAndroid?.scheduleAlerts?.(state);
   }
 
@@ -1886,7 +1853,6 @@
   }
 
   window.PlannerApp = {
-    getCalendar: () => gcalEvents, timerRunning: () => !!timerInterval, openFocusOverlay, setTaskDone,
     getState: () => state, addLifeEvent, saveAndLog, syncWhyToServer, renderAll, renderPomodoro,
     renderHeroStats, renderDayDial, renderTimeline, renderMood, renderHabits, renderTrackers, renderAttention, renderNotes,
     renderLoggedTodayTray, startPomodoroForTask, openNewTaskModal, openTrackerModal, openModal, closeModal, showToast,
@@ -1898,26 +1864,21 @@
   initAmbientStars(); initAmbientWeather(); bindEvents(); initCloudAutosave();
 
   async function bootApp() {
-    if ((location.protocol !== 'file:' || window.LifeOSAuth?.isDemoMode()) && window.LifeOSAuth) {
+    if (location.protocol !== 'file:' && window.LifeOSAuth) {
       const meRes = await window.LifeOSAuth.loadMe(true);
-      if (!meRes) {
-        document.querySelector('#todayApp').innerHTML = '<div class="day-loading">Opening sign-in… <a href="./auth.html">Continue</a></div>';
-        return;
-      }
+      if (!meRes) return; // redirecting to /auth.html
       const u = meRes.user;
       activeStorageKey = `${STORAGE_KEY}:${u.id}`;
       if ($('#railUserName')) $('#railUserName').textContent = u.profile?.displayName || u.email || 'Life OS';
       // Cloud DB is the authoritative source of truth
       try {
         const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/workspace');
-        if (!ok) throw new Error('Workspace unavailable');
-        if (data?.state) {
+        if (ok && data?.state) {
           workspaceRevision = data.revision || 1;
           state = { ...getStartingState(), ...data.state };
         } else {
           workspaceRevision = 0;
           state = getStartingState();
-          if (window.Today?.preview()) window.Today.seed(state);
         }
         state.userName = u.profile?.displayName || state.userName || 'Friend';
         if (u.preferences?.compassMode) {
@@ -1925,10 +1886,7 @@
           state.autoTheme = Boolean(u.preferences.autoTheme);
           if (!state.autoTheme) state.sky = u.preferences.compassMode;
         }
-      } catch (_) {
-        document.querySelector('#todayApp').innerHTML = '<div class="day-loading">Could not load your workspace. <a href="./index.html">Retry</a></div>';
-        return;
-      }
+      } catch (_) {}
       workspaceHydrated = true;
     } else {
       workspaceHydrated = true;
@@ -1955,11 +1913,10 @@
         toast: showToast,
       });
     }
-    window.Today?.init(window.PlannerApp);
     initMovableWidgets(); renderAll(); updateCompanionDeadlineWhisper();
     if (workspaceRevision === 0 || migratedNow) persistStateSnapshot();
     hydrateWhyFromServer(); hydrateCalendarFromServer();
-    if (!window.Today?.preview()) window.ActivityLogger?.syncFromServer();
+    window.ActivityLogger?.syncFromServer();
     setInterval(updateClock, 1000);
     setInterval(() => { window.PlannerModules?.renderDeadlines?.(); checkDueAlerts(); }, 30000);
   }
