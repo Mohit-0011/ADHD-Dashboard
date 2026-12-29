@@ -124,7 +124,13 @@
       rows = completed(m.today).map(t=>row(t,'Completed today','Done')).join('');
     }
     const empty = filter==='Plan'?'Your schedule is clear. Add a task when you’re ready.':filter==='Done'?'Tasks you finish today will appear here.':'Nothing waiting. All open tasks fit.';
-    return card('My plan',btn('add',icon('add')+'Add task','td-link'),`<div class="td-tabs">${tabs}</div>${rows||'<p class="td-empty">'+empty+'</p>'}`);
+    const batch = state().carryBatch;
+    const canUndo = batch?.today === m.today && batch.entries?.some(entry =>
+      state().tasks.some(t=>t.id===entry.id && !t.done && t.planDate===batch.tomorrow));
+    const controls = (filter==='Plan' && (m.scheduled.length || m.later.length || m.review.length)
+      ? btn('carry',icon('Week')+'Move tasks to tomorrow','td-link') : '') +
+      (canUndo ? btn('undoCarry','Undo last move','td-link') : '');
+    return card('My plan',btn('add',icon('add')+'Add task','td-link'),`<div class="td-tabs">${tabs}</div>${rows||'<p class="td-empty">'+empty+'</p>'}${controls?'<div class="td-footer">'+controls+'</div>':''}`);
   }
 
   function pace(m) {
@@ -172,8 +178,14 @@
     const title = view==='Today' ? 'Good '+(now.getHours()<12?'morning':now.getHours()<17?'afternoon':'evening')+', '+esc((state().userName||'Friend').split(' ')[0])+'.' : view==='Week'?'Your week':view==='Journey'?'Life areas':'Workspace tools';
     const body = view==='Today' ? hero(m)+'<div class="td-columns"><div>'+list(m)+'</div><div>'+pace(m)+week(false)+'</div></div>' : view==='Week'?week(true):view==='Journey'?journey():tools();
     const score = E.computeNodeMetrics(state().lifeTree,E.ROOT_ID).lifeScore;
+    const focus = root.contains(document.activeElement) ? document.activeElement : null;
     root.innerHTML = nav()+`<main class="td-wrap"><div class="td-line td-intro"><div><small>${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</small><h2>${title}</h2></div>
       ${btn('score','<i class="td-ring" style="--score:'+score/10+'%"></i><span>Life score<b>'+score+' / 1,000</b></span>','td-score')}</div>${body}</main>`;
+    if (focus?.dataset.do) {
+      const match = [...root.querySelectorAll('[data-do]')].find(el =>
+        el.dataset.do===focus.dataset.do && el.dataset.id===focus.dataset.id && el.className===focus.className);
+      match?.focus({preventScroll:true});
+    }
     lastMinute = Math.floor(Date.now()/60000);
   }
 
@@ -231,6 +243,35 @@
     };
     form.onchange();
   }
+  function carryDialog() {
+    const today = dateKey(), tomorrow = shift(1,today);
+    const tasks = state().tasks.filter(t=>!t.done && !(t.planDate>today));
+    const choices = tasks.map(t=>{
+      const due = t.dueDate && t.dueDate.slice(0,10)<=today;
+      const active = (app.timerRunning() || paused()) && t.id===state().workingOnId;
+      return `<label class="td-carry"><input type="checkbox" name="task" value="${esc(t.id)}" ${active?'disabled':''}>
+        <span>${esc(t.title)}<small class="${due?'td-warn':''}">${active?'In focus':due?'Due today or overdue':fmt(A.remaining(t))+' left'}</small></span></label>`;
+    }).join('');
+    show('Move to '+dayLabel(tomorrow),`
+      <p>Select what can wait. The original deadlines will stay in place.</p>
+      <div>${choices}</div><small id="carrySummary" aria-live="polite"></small>`,()=>{
+      if (today!==dateKey()) { dialog.close(); render(); return; }
+      const ids = new FormData(dialog.querySelector('form')).getAll('task');
+      if (!ids.length) return;
+      state().carryBatch=A.carry(state().tasks,ids,today,tomorrow);
+      filter='Plan'; persist('Moved selected tasks to tomorrow');
+    });
+    const form = dialog.querySelector('form');
+    form.onchange = ()=>{
+      const ids = new FormData(form).getAll('task');
+      const minutes = tasks.filter(t=>ids.includes(String(t.id))).reduce((sum,t)=>sum+A.remaining(t),0);
+      form.querySelector('#carrySummary').textContent=ids.length+' selected · '+fmt(minutes)+' moved';
+      const button = form.querySelector('[type="submit"]');
+      button.disabled=!ids.length;
+      button.textContent='Move to tomorrow';
+    };
+    form.onchange();
+  }
   function click(e) {
     const el = e.target.closest('[data-do]');
     if (!el) return;
@@ -242,6 +283,10 @@
       view=action; filter='Plan'; render(); window.scrollTo(0,0); return;
     }
     switch (action) {
+      case 'carry': return carryDialog();
+      case 'undoCarry':
+        if (state().carryBatch?.today === dateKey()) A.undoCarry(state().tasks,state().carryBatch);
+        delete state().carryBatch; filter='Plan'; return persist('Undid last move');
       case 'add': return edit();
       case 'edit': if (t) edit(t); return;
       case 'delete':
@@ -309,7 +354,7 @@
       sync=s; const out=root.querySelector('#tdSync'); if (out) out.textContent=status();
     });
     setInterval(()=>{
-      if (lastMinute!==Math.floor(Date.now()/60000) && !dialog.open && view==='Today' && !root.contains(document.activeElement)) render();
+      if (lastMinute!==Math.floor(Date.now()/60000) && !dialog.open && view==='Today') render();
     },5000);
     render();
   }

@@ -34,7 +34,7 @@
     const free = slots.reduce((s,[a,b]) => s + b - a, 0);
     const deadline = t => String(t.dueDate || '').slice(0,10);
     const urgent = t => !!deadline(t) && deadline(t) <= today;
-    const score = t => (urgent(t) ? 100 : 0) + (t.priority === 'high' || t.quadrant === 'q1' ? 30 : 0)
+    const score = t => (t.priority === 'low' ? -15 : 0) + (urgent(t) ? 100 : 0) + (t.priority === 'high' || t.quadrant === 'q1' ? 30 : 0)
       + (t.effort === energy ? 12 : 0) + (energy === 'low' && remaining(t) <= 15 ? 8 : 0);
     const scheduled = [], later = [], future = [], review = [];
     const queue = tasks.filter(t => !t.done).sort((a,b) =>
@@ -58,5 +58,23 @@
     return {scheduled, later, future, review, free, end,
       planned:scheduled.reduce((sum,s) => sum+s.length, 0)};
   }
-  return { modes, duration, remaining, plan, gaps };
+  // Record only the previous planning dates. Never replace task objects on undo.
+  function carry(tasks, ids, today, tomorrow) {
+    const entries = [];
+    for (const t of tasks) {
+      if (t.done || t.planDate > today || !ids.includes(String(t.id))) continue;
+      entries.push({id:t.id, before:t.planDate});
+      t.planDate = tomorrow;
+    }
+    return {today, tomorrow, entries};
+  }
+  function undoCarry(tasks, batch) {
+    for (const {id,before} of batch.entries) {
+      const task = tasks.find(t=>t.id===id);
+      if (!task || task.done || task.planDate!==batch.tomorrow) continue;
+      if (before === undefined) delete task.planDate;
+      else task.planDate = before;
+    }
+  }
+  return { modes, duration, remaining, plan, gaps, carry, undoCarry };
 });

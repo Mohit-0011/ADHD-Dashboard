@@ -9,7 +9,7 @@ Start with people who have irregular work hours and a second personal goal, such
 Open a sample day without registration. Try **Replan → Low → 30 minutes**, inspect the shorter suggestions and save. Start a focus session. Finish or reopen a task and inspect Week. Jump from Journey to a sector and explore the underlying habit history.
 
 - Inputs are a rolling time window, energy, deadlines, task effort, planned dates, time blocks and timed calendar events. All-day reminders do not reserve every minute.
-- Fit at most one focus session per task, cap sessions at 15, 30 or 60 minutes, reserve five minutes between sessions in a gap and show deferred work. A partial session reduces the remaining estimate only when the timer finishes. The user decides when a task is complete.
+- Fit at most one focus session per task, cap sessions at 15, 30 or 60 minutes, reserve five minutes between sessions in a gap and show deferred work. A partial session reduces the remaining estimate only when the timer finishes. The user decides when a task is complete. Move selected tasks to tomorrow without changing deadlines. Undo the latest batch on the same day.
 - Calendar suggestions are advisory. No meeting is changed. The dashboard uses local calendar days. The existing Life ledger keeps its own configured cutoff.
 - Old completed tasks without timestamps remain in the classic dashboard. Weekly counts use recorded completion dates. The demo account is browser-local. Sample-day edits are temporary.
 - Pilot target: 7 of 10 people can add a task and independently replan within two minutes. Watch for hidden work, unexpected reordering, keyboard traps and misunderstood automatic changes. Fix blockers before adding integrations.
@@ -17,7 +17,7 @@ Open a sample day without registration. Try **Replan → Low → 30 minutes**, i
 ## 2 · Make it worth returning to (next 4–6 weeks, estimate)
 
 1. Interview pilot users after a disrupted day. Add recurring shift templates, a configurable day boundary and hard stop times. Include overnight and daylight-saving fixtures.
-2. Add an end-of-day review with explicit carry, shorten, drop and undo. Show what changed and why. Preserve original deadlines and never postpone urgent work silently.
+2. Expand the carry-over dialog into an end-of-day review with shorten, drop and undo. Show what changed and why. Preserve original deadlines and never postpone urgent work silently.
 3. Introduce a hosted beta only after validating account recovery, session expiry, concurrent edits, backups and restore, data deletion, rate limits and isolation. Test calendar availability with read-only permissions and time zone conversion. No private calendar text in logs.
 4. Measure activation (first plan and a session), weekly recovery (a replan followed by a finished session) and week-two retention. Start with consented interviews. If collecting events, use counts and durations only. Do not transmit titles, journal text or mood history.
 

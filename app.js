@@ -1784,7 +1784,12 @@
     $('#resetTimerBtn')?.addEventListener('click', () => { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } state.timerRemaining = (state.pomoCustomMins || getCurrentPhase().mins) * 60; renderPomodoro(); });
     $('#focusOverlay')?.addEventListener('click', (e) => { if (e.target.id === 'focusOverlay' || e.target.classList.contains('focus-heart-ring')) closeFocusOverlay(); });
     $('#focusOvToggleBtn')?.addEventListener('click', (e) => { e.stopPropagation(); toggleTimer(false); });
-    $('#focusOvResetBtn')?.addEventListener('click', (e) => { e.stopPropagation(); if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } state.timerRemaining = (state.pomoCustomMins || getCurrentPhase().mins) * 60; renderPomodoro(); });
+    $('#focusOvResetBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      state.timerRemaining = (state.pomoCustomMins || getCurrentPhase().mins) * 60;
+      renderPomodoro(); persistStateSnapshot(); window.Today?.refresh();
+    });
     $('#jotForm').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#jotInput'); if (!i.value.trim()) return; state.notes.push({ id:`n_${Date.now()}`, time:nowTimeStr(), text:i.value.trim() }); i.value = ''; saveAndLog('note','add','Added note'); renderNotes(); });
     $('#trayToggleBtn').addEventListener('click', () => {
       trayExpanded = !trayExpanded;

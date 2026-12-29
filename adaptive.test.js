@@ -5,6 +5,21 @@ const today = '2026-12-31';
 const make = (tasks, params={}) => plan({today, start:600, minutes:60, tasks, ...params});
 const task = (id,mins=25,extra={})=>({id,mins,...extra});
 
+test('carry-over preserves deadlines, skips completed work and undoes only unchanged dates',()=>{
+  const {carry,undoCarry}=require('./assets/adaptive');
+  const tasks=[task(1,15,{dueDate:today}),task(2,20,{planDate:today}),task(3,30,{done:true}),task(4)];
+  const batch=carry(tasks,['1','2','3','4'],today,'2027-01-01');
+  assert.equal(batch.entries.length,3);
+  assert.equal(tasks[0].dueDate,today);
+  assert.equal(tasks[0].planDate,'2027-01-01');
+  assert.equal(tasks[2].planDate,undefined);
+  tasks[3].planDate='2027-01-05';
+  undoCarry(tasks,JSON.parse(JSON.stringify(batch)));
+  assert.equal(tasks[0].planDate,undefined);
+  assert.equal(tasks[1].planDate,today);
+  assert.equal(tasks[3].planDate,'2027-01-05');
+});
+
 test('overlapping events, adjacent events and a meeting already in progress',()=>{
   assert.deepEqual(gaps(600,680,[{start:620,end:640},{start:590,end:630},{start:640,end:645},{start:655,end:700}]),[[645,655]]);
 });

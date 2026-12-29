@@ -2,7 +2,7 @@
 
 Turn the time and energy you have into a shorter list of things you can do now. The planner uses local rules and your existing workspace. No model keys or third-party scheduling services are required.
 
-- **Today** suggests a next step, respects timed commitments, and keeps overflow in Later. Choose Replan to preview a different window or energy level. Press N to add a task.
+- **Today** suggests a next step, respects timed commitments, and keeps overflow in Later. Choose Replan to preview a different window or energy level. Press N to add a task. Move selected work to tomorrow and undo the last batch on the same day.
 - **Week** shows focus minutes, dated completions, upcoming work and a weekly reflection.
 - **Journey** shows four weeks of activity for each life area. Open an area to inspect its goals and habits.
 - **Tools** opens the original dashboard, calendar, deadlines, journal and backup options.
@@ -17,6 +17,8 @@ Calm, ADHD-friendly personal operating system with:
 - **Centralized Multi-User Backend (`/api/v1/`)**: Pure Python stdlib + SQLite WAL (Postgres RLS migration included), `scrypt` passwords, CSRF-protected sessions, private file storage with signed URLs, and OpenAPI 3.1 contract for future Android PKCE clients.
 
 ## Try this branch
+
+Download **LifeOS-preview** from a successful CI run, extract it and open **dist/auth.html** in Chrome for the sample day. The screens folder shows desktop and mobile examples. For browser storage and local profiles, serve the demo via localhost as below.
 
 Build the browser-only demo from the checked-out branch.
 

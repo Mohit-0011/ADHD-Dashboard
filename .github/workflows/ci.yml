@@ -42,3 +42,12 @@ jobs:
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8876/ -o /dev/null
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/today.browser.cjs
+      - name: Package tested static demo and sample screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-preview
+          path: |
+            dist/
+            screens/
+          retention-days: 14
+          if-no-files-found: error

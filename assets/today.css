@@ -117,6 +117,10 @@ main.td-wrap {padding-bottom:64px}
 #dayDialog form,#dayDialog label {display:grid;gap:14px;margin-top:14px;min-width:0}
 #dayDialog label {font-weight:650;font-size:13px;gap:6px;margin:0}
 #dayDialog :is(input,select,textarea) {width:100%;min-width:0;max-width:100%;background:#f8faf8;color:var(--ink);border:1px solid #d6ded9;border-radius:11px;padding:11px;font:500 14px var(--ui)}
+.td-footer {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin-top:12px}
+#dayDialog label.td-carry {display:flex;align-items:center;gap:13px;padding:12px 0;border-bottom:1px solid var(--stroke);cursor:pointer;overflow-wrap:anywhere}
+#dayDialog .td-carry input {width:20px;height:20px;flex-shrink:0;accent-color:var(--pine)}
+#dayDialog button:disabled {opacity:.55;cursor:default}
 .td-pair {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #dayDialog .td-danger {background:#a83c2c;color:white}
 #tdPreview {border-radius:12px;background:var(--paper);padding:16px;overflow-wrap:anywhere}
