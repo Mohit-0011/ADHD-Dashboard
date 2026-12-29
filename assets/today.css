@@ -28,7 +28,7 @@ body.is-today {min-height:100dvh; padding:0!important; overflow-y:auto}
 #backToday {position:fixed;z-index:450;left:18px;bottom:78px;box-shadow:0 4px 24px #14272435}
 .td-wrap {max-width:1160px;margin:auto;padding:0 30px}
 main.td-wrap {padding-bottom:64px}
-.td-line,.td-flex,.td-kicker,#todayApp nav,.td-schedule>span {display:flex;align-items:center;gap:12px}
+.td-line,.td-flex,.td-kicker,#todayApp nav {display:flex;align-items:center;gap:12px}
 .td-line {justify-content:space-between}
 .td-top {background:white;border-bottom:1px solid var(--stroke)}
 .td-top .td-wrap {min-height:76px}
@@ -53,7 +53,8 @@ main.td-wrap {padding-bottom:64px}
   align-self:stretch;
   border-radius:24px;min-height:254px;padding:35px 40px;display:flex;align-items:center;color:#fffdf7;
 }
-.td-hero>div {width:72%}
+.td-hero>div {width:72%;min-width:0}
+.td-hero .td-flex {flex-wrap:wrap}
 .td-kicker {font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#f4d7a8;font-size:11px;gap:9px}
 #todayApp .td-hero h1 {font:400 clamp(32px,3.2vw,48px)/1.1 var(--book);letter-spacing:-.045em;margin:15px 0 8px;overflow-wrap:anywhere;color:inherit}
 #todayApp .td-hero p {color:#d1d9db;margin:0 0 24px;font-size:13px}
@@ -105,7 +106,7 @@ main.td-wrap {padding-bottom:64px}
 #todayApp .td-schedule {display:block;text-align:left;width:100%;padding:12px 2px;margin:5px 0;font-variant-numeric:tabular-nums}
 .td-schedule .td-line {font-weight:500;font-size:12px;flex-wrap:wrap;gap:4px}
 .td-schedule b {font-size:14px}
-.td-strip {background:#e6edeb;border-radius:5px;overflow:hidden;height:13px;margin:12px 0 9px}
+.td-strip {display:flex;align-items:stretch;background:#e6edeb;border-radius:5px;overflow:hidden;height:13px;margin:12px 0 9px}
 .td-strip .focus {background:#0d867b}
 .td-strip .busy {background:repeating-linear-gradient(120deg,#eb9545 0 4px,#ffc28a 4px 8px)}
 .td-slot {padding:4px 12px;border-left:4px solid var(--stroke);overflow-wrap:anywhere}
@@ -201,7 +202,7 @@ main.td-wrap {padding-bottom:64px}
   .td-top .td-flex {display:grid;grid-template-columns:auto auto;gap:0 8px}
   .td-top .td-avatar {grid-column:2;grid-row:1 / span 2}
   .td-top #tdSync {text-align:right}
-  .td-top .td-create {min-height:27px;justify-content:end}
+  .td-top .td-create {min-height:36px;justify-content:end}
   #todayApp .td-brand {font-size:19px;gap:6px}
   .td-top .td-wrap {min-height:64px}
   #todayApp nav button {font-size:12px;padding:9px;gap:5px}
@@ -231,6 +232,7 @@ main.td-wrap {padding-bottom:64px}
   .td-ring,.td-tag {display:none}
   #todayApp .td-hero button {padding:11px 9px}
   .td-hero .td-flex {gap:7px}
+  #todayApp .td-hero h1 {max-width:100%}
   #todayApp .td-actions button {font-size:12px;gap:4px;padding:8px}
   #todayApp .td-actions {gap:0}
   #todayApp .td-card {padding:14px}
