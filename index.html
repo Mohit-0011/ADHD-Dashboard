@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Life OS — Calm ADHD Dashboard</title>
+  <title>Life OS · Today</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -12,9 +12,13 @@
   />
   <link rel="stylesheet" href="styles.css?v=12.0" />
   <link rel="stylesheet" href="life-ui.css?v=2.2" />
+  <link rel="stylesheet" href="assets/today.css" />
 <script>window.LIFEOS_STATIC_DEMO = true;</script>
 </head>
-<body>
+<body class="is-today">
+  <div id="todayApp"><div class="day-loading">Opening Life OS…</div></div>
+  <button id="backToday" type="button">← Today</button>
+  <dialog id="dayDialog" aria-labelledby="dayDialogTitle"></dialog>
   <!-- Ambient Full-Page Sky Layer (Sun + Golden Rays OR Single Big Moon + Shooting Stars From Moon Side) -->
   <div class="ambient-sky" id="ambientSky" aria-hidden="true">
     <div class="amb-sun-group">
@@ -603,14 +607,16 @@
     <div class="focus-ov-hint">Click anywhere outside to return home</div>
   </div>
 
-  <script src="demo-auth.js?v=1.0"></script>
+  <script src="demo-auth.js?v=2.0"></script>
   <script src="android-bridge.js?v=1.0"></script>
   <script src="auth-client.js?v=1.1"></script>
   <script src="logger.js?v=14.0"></script>
   <script src="life-engine.js?v=2.1"></script>
   <script src="life-components.js?v=2.1"></script>
   <script src="companion-3d.js?v=1.0"></script>
-  <script src="app.js?v=14.2"></script>
-  <script src="modules.js?v=14.0"></script>
+  <script src="assets/adaptive.js"></script>
+  <script src="assets/today.js"></script>
+  <script src="app.js?v=15"></script>
+  <script src="modules.js?v=15"></script>
 </body>
 </html>
