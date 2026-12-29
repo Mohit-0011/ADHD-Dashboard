@@ -25,9 +25,29 @@ jobs:
           node --check companion-3d.js
           node --check life-engine.js
           node --check life-components.js
+          node --check assets/today.js
+          node --check assets/adaptive.js
           node --check app.js
           node --check modules.js
       - name: Life OS & Companion unit tests
-        run: node tests/test_life_engine.js
+        run: npm test
       - name: Backend security & API v1 tests
         run: python -m unittest tests/test_security_and_api.py -v
+      - name: Test browser demo on desktop and mobile
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit playwright@1.56.1
+          python scripts/build-web.py --demo
+          python -m http.server --directory dist --bind 127.0.0.1 8876 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8876/ -o /dev/null
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/today.browser.cjs
+      - name: Package tested static demo and sample screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-preview
+          path: |
+            dist/
+            screens/
+          retention-days: 14
+          if-no-files-found: error

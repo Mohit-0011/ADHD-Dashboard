@@ -73,8 +73,15 @@
     .hidden { display: none !important; }
     .foot { margin-top: 14px; font-size: 11px; color: var(--muted); text-align: center; }
   </style>
+  <link rel="stylesheet" href="assets/today.css" />
 </head>
-<body>
+<body class="day-auth">
+  <aside class="day-cover">
+    <strong>Life OS</strong>
+    <h2>A plan that<br>moves with you.</h2>
+    <p>Drop in your list. Choose your energy. See what fits between commitments.</p>
+    <a id="sampleLink" class="hidden" href="./index.html?preview=1">Try a sample day <span aria-hidden="true">→</span></a>
+  </aside>
   <main class="auth-shell">
     <div class="brand">
       <div class="brand-icon">
@@ -84,12 +91,12 @@
         </svg>
       </div>
       <div>
-        <h1>Life OS</h1>
+        <h1>Welcome</h1>
       </div>
     </div>
-    <p class="sub" id="authSub">Your private, cross-device calm workspace.</p>
+    <p class="sub" id="authSub">Sign in or create a workspace to get started.</p>
 
-    <div id="demoNotice" class="msg dev hidden">Local browser demo (WebCrypto PBKDF2, per-browser user isolation). Host <code>/api/v1/</code> for real cloud security &amp; cross-device sync.</div>
+    <div id="demoNotice" class="msg dev hidden">This demo saves data only in this browser. Use a test password and sample data.</div>
     <div id="msgBox" class="msg hidden"></div>
     <div id="devTokenBox" class="msg dev hidden"></div>
 
@@ -129,10 +136,10 @@
       <button type="button" class="link-btn" id="backLoginFromReset">← Back to Sign In</button>
     </form>
 
-    <div class="foot">API v1 · Private user-isolated storage · Android-ready</div>
+
   </main>
 
-  <script src="demo-auth.js?v=1.0"></script>
+  <script src="demo-auth.js?v=2.0"></script>
   <script src="android-bridge.js?v=1.0"></script>
   <script src="auth-client.js?v=1.1"></script>
   <script>
@@ -145,6 +152,8 @@
       const devBox = document.getElementById('devTokenBox');
       if (window.LifeOSAuth.isDemoMode()) {
         document.getElementById('demoNotice')?.classList.remove('hidden');
+        document.getElementById('sampleLink').classList.remove('hidden');
+        document.getElementById('goForgotBtn').classList.add('hidden');
       }
 
       function showMsg(text, ok = false) {
@@ -178,7 +187,8 @@
       async function handleTokenModes() {
         const mode = qs.get('mode');
         const tok = qs.get('token') || '';
-        if (mode === 'reset') {
+        if (mode === 'register') showMode('register');
+        else if (mode === 'reset') {
           showMode('reset');
           document.getElementById('resetTokenInput').value = tok;
         } else if (mode === 'verify' && tok) {
