@@ -14,6 +14,8 @@
   const dayLabel = k => local(k).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   const clock = mins => String(Math.floor(mins/60)%24).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')+(mins>=1440?' +1':'');
   const paths = {
+    stack:'m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+    pause:'M8 5v14m8-14v14',
     Today:'M3 12h18M6 16h12M9 20h6M6 12a6 6 0 0 1 12 0M12 2v2M3 5l2 2m16-2-2 2',
     Week:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
     Journey:'M2 19 10 5l5 9 3-5 5 10H2ZM7 11l3 2 3-2',
@@ -49,7 +51,7 @@
     });
   }
 
-  function model(settings = state().daySettings || {}) {
+  function model(settings = state().daySettings || {}, until = state().busyUntil) {
     const now = new Date(), today = dateKey(now), start = now.getHours()*60+now.getMinutes();
     const minutes = [15,30,60,90,120,180,240].includes(+settings.minutes) ? +settings.minutes : 90;
     const energy = Object.hasOwn(A.modes,settings.energy) ? settings.energy : 'steady';
@@ -62,7 +64,9 @@
       const end = offset*1440 + Math.ceil((Number(b.start)+Number(b.dur))*60);
       if (at < start+minutes && end > start) busy.push({title:b.title,start:at,end});
     }
-    return {today, start, energy, minutes, busy, ...A.plan({tasks:state().tasks,today,start,minutes,energy,busy})};
+    const buffer = Math.ceil(until/60000) - Math.floor(now.getTime()/60000);
+    if (buffer>0 && Number.isFinite(buffer)) busy.push({title:'Protected time',start,end:start+buffer});
+    return {today, start, energy, minutes, busy, protected:buffer>0, ...A.plan({tasks:state().tasks,today,start,minutes,energy,busy})};
   }
 
   function nav() {
@@ -70,7 +74,8 @@
     return `<header class="td-top"><div class="td-wrap td-line">
       ${btn('Today','<span class="td-emblem">'+icon('Journey')+'</span>Life OS','td-brand')}
       <nav aria-label="Workspace">${['Today','Week','Journey','Tools'].map(v=>btn(v,icon(v)+v,'',view===v?'aria-current="page"':'')).join('')}</nav>
-      <div class="td-flex"><small id="tdSync">${status()}</small>
+      <div class="td-flex"><small id="tdSync" role="status">${status()}</small>
+      ${preview()?'<a class="td-create" href="./auth.html?mode=register">Create workspace</a>':''}
       ${btn('account',esc(name[0].toUpperCase()),'td-avatar','aria-label="Workspace menu"')}</div>
     </div></header>`;
   }
@@ -89,7 +94,7 @@
       <span class="td-kicker">${icon('spark')} ${active?'In focus':first?'Up next  ·  '+clock(first.at):'Your next step'}</span>
       <h1>${esc(title)}</h1><p>${details}</p>
       <div class="td-flex">${btn(action,icon(active||first?'play':action==='add'?'add':'adjust')+label,'td-primary')}
-      ${action==='pace'?'':btn('pace',icon('adjust')+'Replan','td-glass')}</div>
+      ${!active && first?.at===m.start && first.length>5 ? btn('starter',icon('bolt')+'Just 5 min','td-glass') : ''}</div>
     </div></section>`;
   }
   function paused() {
@@ -130,15 +135,18 @@
     const controls = (filter==='Plan' && (m.scheduled.length || m.later.length || m.review.length)
       ? btn('carry',icon('Week')+'Move tasks to tomorrow','td-link') : '') +
       (canUndo ? btn('undoCarry','Undo last move','td-link') : '');
-    return card('My plan',btn('add',icon('add')+'Add task','td-link'),`<div class="td-tabs">${tabs}</div>${rows||'<p class="td-empty">'+empty+'</p>'}${controls?'<div class="td-footer">'+controls+'</div>':''}`);
+    return card('My plan','<div class="td-flex td-actions">'+btn('capture',icon('stack')+'Bulk add','td-link','aria-keyshortcuts="Control+k Meta+k" title="Paste a list (Ctrl or Cmd + K)"')+btn('add',icon('add')+'Add task','td-primary')+'</div>',`<div class="td-tabs">${tabs}</div>${rows||'<p class="td-empty">'+empty+'</p>'}${controls?'<div class="td-footer">'+controls+'</div>':''}`);
   }
 
   function pace(m) {
-    return card('My pace',btn('pace',icon('adjust'),'td-mini','aria-label="Adjust pace"'),`
+    const segments=A.timeline(m).map(b=>'<i class="'+b.kind+'" style="flex:'+(b.end-b.start)+'"></i>').join('');
+    const busy=m.minutes-m.free;
+    return card('My pace',btn('pace',icon('adjust')+'Replan','td-link'),`
       <p class="td-label">Energy right now</p><div class="td-choice">${Object.entries(A.modes).map(([k,v])=>btn('energy','<i class="td-energy '+k+'"></i>'+v.label,'',`data-id="${k}" aria-pressed="${m.energy===k}"`)).join('')}</div>
-      <div class="td-line td-window"><span>${icon('time')} Time ahead</span>${btn('pace',fmt(m.minutes)+' ›','td-link')}</div>
-      <div class="td-track"><i style="width:${100*m.planned/m.minutes}%"></i><i style="width:${100*(m.minutes-m.free)/m.minutes}%"></i></div>
-      <small>${fmt(m.planned)} focus · ${fmt(m.minutes-m.free)} busy · ${fmt(m.free-m.planned)} free</small>`);
+      ${btn('timelineDetail','<span class="td-line"><b>Next '+fmt(m.minutes)+'</b><span>'+clock(m.start)+' – '+clock(m.end)+'</span></span>'+
+        '<span class="td-strip" aria-hidden="true">'+segments+'</span><small>'+fmt(m.planned)+' focus · '+fmt(busy)+' busy · '+fmt(m.free-m.planned)+' free</small>','td-schedule')}
+      ${m.protected ? btn('clearBuffer','Free up protected time','td-link td-protect') :
+        btn('buffer',icon('pause')+'Protect time','td-link td-protect')}`);
   }
 
   function week(full) {
@@ -176,7 +184,7 @@
     if (!app || !document.body.classList.contains('is-today')) return;
     const m = snapshot = model(), now = new Date();
     const title = view==='Today' ? 'Good '+(now.getHours()<12?'morning':now.getHours()<17?'afternoon':'evening')+', '+esc((state().userName||'Friend').split(' ')[0])+'.' : view==='Week'?'Your week':view==='Journey'?'Life areas':'Workspace tools';
-    const body = view==='Today' ? hero(m)+'<div class="td-columns"><div>'+list(m)+'</div><div>'+pace(m)+week(false)+'</div></div>' : view==='Week'?week(true):view==='Journey'?journey():tools();
+    const body = view==='Today' ? '<div class="td-columns td-today">'+hero(m)+pace(m)+list(m)+week(false)+'</div>' : view==='Week'?week(true):view==='Journey'?journey():tools();
     const score = E.computeNodeMetrics(state().lifeTree,E.ROOT_ID).lifeScore;
     const focus = root.contains(document.activeElement) ? document.activeElement : null;
     root.innerHTML = nav()+`<main class="td-wrap"><div class="td-line td-intro"><div><small>${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</small><h2>${title}</h2></div>
@@ -197,6 +205,7 @@
       if (save) save(Object.fromEntries(new FormData(e.target)));
     };
     if (!dialog.open) dialog.showModal();
+    dialog.scrollTop=0;
     dialog.querySelector('input,select,textarea')?.focus();
   }
   function persist(text) {
@@ -243,6 +252,62 @@
     };
     form.onchange();
   }
+  function bulkAdd() {
+    show('Turn a list into tasks',`
+      <label>One task per line<textarea name="lines" rows="5" maxlength="8000" required placeholder="Draft proposal 30m !high&#10;Take a walk 10m #light&#10;Research venues 1h tomorrow"></textarea></label>
+      <small>Add optional tags at the end. Use 20m or 1h, !high or !low, #light or #deep, and tomorrow. Defaults to 25 min today.</small>
+      <div id="tdPreview" aria-live="polite"></div>`,()=>{
+        const tasks=parse();
+        if (!tasks.length) return;
+        const key=Date.now();
+        tasks.forEach((t,i)=>t.id='t_'+key+'_'+i);
+        state().tasks.unshift(...tasks);
+        view='Today'; filter=model().scheduled.some(s=>tasks.includes(s.task))?'Plan':'Later';
+        persist('Added '+tasks.length+' tasks');
+        app.showToast('Tasks added',tasks.length+' added to your workspace','✓');
+      });
+    const form=dialog.querySelector('form'), submit=form.querySelector('[type="submit"]');
+    const out=form.querySelector('#tdPreview');
+    function parse() {
+      let tasks=[];
+      try {
+        const today=dateKey();
+        tasks=A.capture(form.elements.lines.value,today,shift(1,today));
+        out.innerHTML=tasks.length ? '<b>'+tasks.length+' tasks · '+fmt(tasks.reduce((n,t)=>n+t.mins,0))+'</b>'+
+          tasks.map(t=>'<p>'+esc(t.title)+'<small>'+fmt(t.mins)+' · '+(t.planDate===today?'Today':'Tomorrow')+' · '+A.modes[t.effort].label+' · '+t.priority+' priority</small></p>').join('') :
+          'Preview up to 30 tasks here.';
+      } catch (error) { out.textContent=error.message; }
+      submit.disabled=!tasks.length;
+      submit.textContent=tasks.length===1?'Add 1 task':'Add tasks';
+      return tasks;
+    }
+    form.oninput=parse;
+    parse();
+  }
+
+  function protect() {
+    if (app.timerRunning() || paused()) {
+      return show('Focus in progress','<p>Reset your current timer before protecting time.</p>'+btn('resume','Open timer','td-primary'));
+    }
+    const until=n=>(Math.floor(Date.now()/60000)+Number(n))*60000;
+    show('Protect time now',`
+      <label>How long will you be busy?<select name="duration">${[5,10,15,20,30,45,60,90,120].map(n=>'<option value="'+n+'" '+(n===15?'selected':'')+'>'+fmt(n)+'</option>').join('')}</select></label>
+      <div id="tdPreview" aria-live="polite"></div>
+      <small>Reserves time in Today only. Your calendar and deadlines stay unchanged. Release it early from My pace.</small>`,d=>{
+        state().busyUntil=until(d.duration);
+        filter='Plan'; persist('Protected time');
+      });
+    const form=dialog.querySelector('form');
+    form.onchange=()=>{
+      const n=Number(form.elements.duration.value), m=model(undefined,until(n)), next=m.scheduled[0];
+      form.querySelector('#tdPreview').innerHTML='<b>Busy until '+clock(m.start+n)+'</b><p>'+
+        (next?'Next at '+clock(next.at)+' · '+esc(next.task.title):'No tasks fit in this window.')+'</p><small>'+
+        fmt(m.planned)+' focus · '+m.later.length+' in Later</small>';
+      form.querySelector('[type="submit"]').textContent='Protect '+fmt(n);
+    };
+    form.onchange();
+  }
+
   function carryDialog() {
     const today = dateKey(), tomorrow = shift(1,today);
     const tasks = state().tasks.filter(t=>!t.done && !(t.planDate>today));
@@ -283,6 +348,15 @@
       view=action; filter='Plan'; render(); window.scrollTo(0,0); return;
     }
     switch (action) {
+      case 'capture': return bulkAdd();
+      case 'buffer': return protect();
+      case 'clearBuffer':
+        delete state().busyUntil; filter='Plan'; return persist('Released protected time');
+      case 'timelineDetail': {
+        const m=model();
+        return show('Next '+fmt(m.minutes),A.timeline(m).map(b=>
+          '<div class="td-slot '+b.kind+'"><small>'+clock(b.start)+' – '+clock(b.end)+' · '+fmt(b.end-b.start)+'</small><b>'+esc(b.title)+'</b></div>').join('')+btn('pace','Replan','td-primary'));
+      }
       case 'carry': return carryDialog();
       case 'undoCarry':
         if (state().carryBatch?.today === dateKey()) A.undoCarry(state().tasks,state().carryBatch);
@@ -302,9 +376,14 @@
         app.saveAndLog('task',t.done?'complete':'reopen',t.title); app.renderAll();
         app.showToast(t.done?'Task complete':'Task reopened',t.done?'See Done to undo':'Plan updated','✓');
         return;
+      case 'starter':
       case 'start': {
         const m = model(), item=m.scheduled[0];
         if (!item || item.task.id!==snapshot.scheduled[0]?.task.id || app.timerRunning()) return render();
+        if (action==='starter') {
+          if (item.at!==m.start || item.length<5 || paused()) return render();
+          app.startPomodoroForTask(item.task.id,5); render(); return;
+        }
         if (item.at>m.start) {
           show('Your next free slot',`<p>${esc(item.task.title)} fits at ${clock(item.at)}. Starting now would change the suggested schedule.</p>${btn('early','Start now anyway','td-primary')}`);
           return;
@@ -316,7 +395,7 @@
         if (next && !app.timerRunning()) app.startPomodoroForTask(next.task.id,next.length);
         return render();
       }
-      case 'resume': return app.openFocusOverlay();
+      case 'resume': dialog.close(); return app.openFocusOverlay();
       case 'review': return edit(model().review[0]);
       case 'later': filter='Later'; return render();
       case 'filter': filter=id; return render();
@@ -346,6 +425,12 @@
   }
   function init(api) {
     app=api;
+    document.addEventListener('keydown',e=>{
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase()!=='k' || dialog.open ||
+          !document.body.classList.contains('is-today') ||
+          document.querySelector('#focusOverlay:not(.hidden),#modalBackdrop:not(.hidden),dialog[open]')) return;
+      e.preventDefault(); bulkAdd();
+    });
     root.addEventListener('click',click);
     dialog.addEventListener('click',click);
     const back=document.getElementById('backToday');

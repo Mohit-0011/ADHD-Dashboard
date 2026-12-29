@@ -971,7 +971,8 @@
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; saveAndLog('pomodoro','pause','Paused timer'); renderPomodoro(); return; }
     saveAndLog('pomodoro','start',`Started ${getCurrentPhase().label}`);
     if (openOverlayOnStart) openFocusOverlay();
-    timerInterval = setInterval(() => { state.timerRemaining -= 1; if (state.timerRemaining <= 0) { clearInterval(timerInterval); timerInterval = null; advancePomoPhase(true); } else renderPomodoro(); }, 1000);
+    const endTime = Date.now() + state.timerRemaining * 1000;
+    timerInterval = setInterval(() => { state.timerRemaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000)); if (state.timerRemaining <= 0) { clearInterval(timerInterval); timerInterval = null; advancePomoPhase(true); } else renderPomodoro(); }, 1000);
     renderPomodoro();
   }
   function startPomodoroForTask(taskId, mins) {

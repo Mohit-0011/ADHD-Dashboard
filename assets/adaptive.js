@@ -76,5 +76,49 @@
       else task.planDate = before;
     }
   }
-  return { modes, duration, remaining, plan, gaps, carry, undoCarry };
+  // Parse only trailing tokens, leaving numbers and words within the title intact.
+  function capture(text, today, tomorrow) {
+    const lines = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    if (lines.length > 30) throw Error('Add up to 30 tasks at once.');
+    return lines.map((line,i)=>{
+      const words = line.replace(/^(?:[-*•]|\d+[.)])\s+/,'').split(/\s+/);
+      const options = {};
+      while (words.length) {
+        const token = words.at(-1).toLowerCase();
+        const time = token.match(/^(\d+)(m|h)$/);
+        if (time && options.mins === undefined) options.mins=Number(time[1])*(time[2]==='h'?60:1);
+        else if (/^!(high|low)$/.test(token) && !options.priority) options.priority=token.slice(1);
+        else if (/^#(light|deep)$/.test(token) && !options.effort) options.effort=token==='#light'?'low':'high';
+        else if (token==='tomorrow' && words.length>1 && !options.planDate) options.planDate=tomorrow;
+        else break;
+        words.pop();
+      }
+      const title = words.join(' ');
+      if (!title || title.length>180) throw Error('Task '+(i+1)+' needs a title of 1–180 characters.');
+      const {mins=25,effort='steady',priority='normal',planDate=today}=options;
+      if (mins<1 || mins>1440) throw Error('Use 1–1440 minutes for task '+(i+1)+'.');
+      return {title,mins,approxMins:mins,effort,priority,planDate,done:false,cat:'Work',
+        quadrant:priority==='high'?'q1':priority==='low'?'q4':'q2',starred:priority==='high'};
+    });
+  }
+
+  // Chronological segments, including gaps between sessions and overlapping events.
+  function timeline(m) {
+    const cuts=new Set([m.start,m.end]);
+    const blocks=[
+      ...m.scheduled.map(s=>({start:s.at,end:s.at+s.length,kind:'focus',title:s.task.title})),
+      ...m.busy.map(b=>({...b,kind:'busy'}))
+    ];
+    for (const b of blocks) {
+      if (b.start>m.start && b.start<m.end) cuts.add(b.start);
+      if (b.end>m.start && b.end<m.end) cuts.add(b.end);
+    }
+    const ticks=[...cuts].sort((a,b)=>a-b);
+    return ticks.slice(1).map((end,i)=>{
+      const start=ticks[i], active=blocks.filter(b=>b.start<=start && b.end>start);
+      return {start,end,kind:active[0]?.kind||'open',
+        title:active.map(b=>b.title).join(' + ') || 'Free time'};
+    });
+  }
+  return { modes, duration, remaining, plan, gaps, carry, undoCarry, capture, timeline };
 });

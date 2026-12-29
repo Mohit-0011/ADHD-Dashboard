@@ -78,8 +78,9 @@
 <body class="day-auth">
   <aside class="day-cover">
     <strong>Life OS</strong>
-    <h2>Find your<br>own pace.</h2>
-    <p>Choose your energy and the time you have. Get a plan that fits around your day.</p>
+    <h2>A plan that<br>moves with you.</h2>
+    <p>Drop in your list. Choose your energy. See what fits between commitments.</p>
+    <a id="sampleLink" class="hidden" href="./index.html?preview=1">Try a sample day <span aria-hidden="true">→</span></a>
   </aside>
   <main class="auth-shell">
     <div class="brand">
@@ -135,7 +136,7 @@
       <button type="button" class="link-btn" id="backLoginFromReset">← Back to Sign In</button>
     </form>
 
-    <a id="sampleLink" class="hidden" href="./index.html?preview=1">Explore a sample day →</a>
+
   </main>
 
   <script src="demo-auth.js?v=2.0"></script>
@@ -186,7 +187,8 @@
       async function handleTokenModes() {
         const mode = qs.get('mode');
         const tok = qs.get('token') || '';
-        if (mode === 'reset') {
+        if (mode === 'register') showMode('register');
+        else if (mode === 'reset') {
           showMode('reset');
           document.getElementById('resetTokenInput').value = tok;
         } else if (mode === 'verify' && tok) {
