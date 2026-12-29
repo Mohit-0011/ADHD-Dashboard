@@ -191,7 +191,8 @@
           </div>`;
         card.addEventListener('dragstart', (e) => { draggedTaskId = t.id; e.dataTransfer.setData('text/plain', t.id); });
         card.querySelector('.task-check').addEventListener('click', () => {
-          app.setTaskDone(t, true);
+          t.done = true;
+          app.addLifeEvent('work', 'effort', `Completed task: ${t.title}`, t.priority === 'high' ? 25 : 15);
           app.saveAndLog('task','complete',`Completed "${t.title}"`);
           app.renderHeroStats(); app.renderPomodoro(); app.renderLoggedTodayTray(); renderEisenhower(); renderDeadlines(); renderLifeOS();
           app.showToast('Task complete!', '+pts · moved to bottom tray', '✓', '#009975');
