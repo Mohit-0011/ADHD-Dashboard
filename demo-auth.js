@@ -6,6 +6,11 @@
 (() => {
   'use strict';
 
+  // Static hosting cannot serve /api. Explicit backend configuration still wins.
+  if (location.hostname.endsWith('.github.io') && window.LIFEOS_STATIC_DEMO == null) {
+    window.LIFEOS_STATIC_DEMO = true;
+  }
+  const preview = new URLSearchParams(location.search).get('preview') === '1';
   const AUTH_KEY = 'lifeos_demo_auth_v1';
   const SESSION_KEY = 'lifeos_demo_session_v1';
   const DATA_PREFIX = 'lifeos_demo_data_v1:';
@@ -163,6 +168,13 @@
     const uObj = new URL(rawUrl, location.href);
     const path = uObj.pathname.replace(/^.*\/api\/v1/, '/api/v1');
     const body = await parseBody(opts);
+    // This sample is served only by the browser demo adapter. It never reads
+    // the active account or its session and disappears on reload.
+    if (preview) {
+      if (path === '/api/v1/me') return jsonResp(200, {user:publicUser({id:'sample', displayName:'Maya'})});
+      if (path === '/api/v1/workspace') return jsonResp(200, {state:null, revision:0});
+      return jsonResp(200, {ok:true});
+    }
     const db = loadAuthDb();
 
     if (path === '/api/v1/health') {

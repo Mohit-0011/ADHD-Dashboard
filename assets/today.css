@@ -1,0 +1,188 @@
+/* Life OS / day workspace. Isolate the new surface from classic sky themes. */
+body.is-today > :is(#appShell,#ambientSky,#logoRailDock,#toggleNotesBtn,#reopenNotesBtn,#companionDock,#mobileTabBar,#backToday),
+body:not(.is-today) #todayApp { display:none!important }
+body.is-today,.day-auth,#dayDialog,#backToday {
+  --paper:#f7f7f2; --ink:#192f31; --quiet:#586869; --stroke:#e1e6e0;
+  --pine:#116754; --mint:#e1f1e9; --sand:#fbecd7;
+  --book:Georgia,'Times New Roman',serif;
+  --ui:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;
+  font: 14px/1.5 var(--ui);
+  color:var(--ink); background:var(--paper); color-scheme:light;
+}
+body.is-today {min-height:100dvh; padding:0!important; overflow-y:auto}
+#todayApp,#dayDialog {text-align:left;letter-spacing:0}
+#todayApp *,#dayDialog * {box-sizing:border-box}
+:is(#todayApp,#dayDialog) :is(h1,h2,p,small){margin:0;padding:0}
+:is(#todayApp,#dayDialog) h2 {font:700 18px/1.25 var(--ui);letter-spacing:-.045em}
+:is(#todayApp,#dayDialog) p {color:var(--quiet);line-height:1.65;margin:12px 0}
+:is(#todayApp,#dayDialog) small {display:block;color:var(--quiet);font:500 12px/1.55 var(--ui)}
+:is(#todayApp,#dayDialog) button,#backToday {
+  font:650 13px/1.4 var(--ui);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  border:0;background:transparent;color:inherit;border-radius:12px;padding:10px 13px;transition:background .16s,color .16s;
+}
+:is(#todayApp,#dayDialog) button:hover {background:#edf2ee}
+:is(#todayApp,#dayDialog,.day-auth) :focus-visible,#backToday:focus-visible {outline:3px solid #ce8a31!important;outline-offset:3px}
+:is(#todayApp,#dayDialog) svg {display:block;flex:none}
+:is(#todayApp,#dayDialog) .td-primary,#backToday,.day-auth .primary-btn {background:var(--pine);color:white;padding:13px 21px;border-radius:13px}
+:is(#todayApp,#dayDialog) .td-primary:hover,#backToday:hover,.day-auth .primary-btn:hover {background:#0c4b42}
+#backToday {position:fixed;z-index:450;left:18px;bottom:78px;box-shadow:0 4px 24px #14272435}
+.td-wrap {max-width:1160px;margin:auto;padding:0 30px}
+main.td-wrap {padding-bottom:64px}
+.td-line,.td-flex,.td-kicker,#todayApp nav,.td-window span {display:flex;align-items:center;gap:12px}
+.td-line {justify-content:space-between}
+.td-top {background:#ffffffcf;border-bottom:1px solid var(--stroke)}
+.td-top .td-wrap {min-height:76px}
+#todayApp .td-brand {font-size:22px;letter-spacing:-1.2px;font-weight:800;gap:10px;padding:0;background:none}
+.td-emblem {display:grid;place-items:center;background:var(--ink);color:#faeac6;width:37px;height:37px;border-radius:13px}
+.td-emblem svg {width:24px;height:24px}
+#todayApp nav {gap:5px}
+#todayApp nav button {color:var(--quiet);padding:11px 17px}
+#todayApp button[aria-current] {background:var(--mint);color:var(--pine)}
+#todayApp .td-avatar {border-radius:50%;height:37px;width:37px;background:#eddfc9;color:#563c20;font-size:15px}
+#todayApp #tdSync {font-size:11px}
+.td-intro {margin:32px 0 23px}
+#todayApp .td-intro h2 {font:400 clamp(28px,3vw,39px)/1.2 var(--book);letter-spacing:-.045em;margin-top:3px;overflow-wrap:anywhere}
+#todayApp .td-intro small {font-size:13px}
+#todayApp .td-score {gap:12px;text-align:left;font-size:11px;color:var(--quiet);padding:6px;flex-shrink:0}
+.td-score b {display:block;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.td-ring {width:40px;height:40px;background:conic-gradient(var(--pine) var(--score),#dfe6df 0);border-radius:50%;mask:radial-gradient(transparent 52%,black 54%)}
+.td-hero {
+  background:linear-gradient(90deg,#101c28 4%,#101c28ea 29%,#101c2880 49%,transparent 67%),url(lifeos-mountain.jpg) right 46% / 74% auto no-repeat,#101c28;
+  border-radius:24px;min-height:254px;padding:35px 40px;display:flex;align-items:center;color:#fffdf7;
+}
+.td-hero>div {width:59%}
+.td-kicker {font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#f4d7a8;font-size:11px;gap:9px}
+#todayApp .td-hero h1 {font:400 clamp(32px,3.2vw,48px)/1.1 var(--book);letter-spacing:-.045em;margin:15px 0 8px;overflow-wrap:anywhere;color:inherit}
+#todayApp .td-hero p {color:#d1d9db;margin:0 0 24px;font-size:13px}
+#todayApp .td-hero .td-primary {background:#f7dfb4;color:#172637}
+#todayApp .td-hero .td-primary:hover {background:#fff2d9}
+#todayApp .td-glass {background:#ffffff12;border:1px solid #ffffff42;padding:12px 18px}
+#todayApp .td-glass:hover {background:#ffffff29}
+.td-columns,.td-grid {display:grid;gap:20px;align-items:start;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);margin-top:22px}
+.td-grid {grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.td-columns>div {display:grid;gap:18px;min-width:0}
+#todayApp .td-card {display:block;text-align:left;min-width:0;border-radius:21px;border:1px solid var(--stroke);background:white;box-shadow:0 3px 9px #34463904;padding:21px 24px;overflow-wrap:anywhere}
+#todayApp button.td-card:hover {border-color:#98baa9;background:#f9fffa}
+#todayApp .td-link {color:var(--pine);padding:8px 10px}
+#todayApp .td-mini,#dayDialog .td-mini {color:var(--quiet);padding:9px}
+#todayApp .td-mini svg {width:16px}
+#todayApp .td-tabs {display:flex;gap:20px;margin-top:12px;border-bottom:1px solid var(--stroke)}
+#todayApp .td-tabs button {color:var(--quiet);border-radius:0;padding:10px 1px 13px;border-bottom:2px solid transparent;}
+#todayApp .td-tabs button[aria-pressed=true] {color:var(--pine);border-color:var(--pine)}
+.td-tabs span {display:inline-block;border-radius:7px;padding:1px 6px;font-size:11px;background:#eef2ee}
+.td-row {display:flex;align-items:center;gap:15px;padding:15px 0;min-height:78px;border-bottom:1px solid #edf0eb}
+.td-row:last-child {border:none}
+#todayApp .td-check {height:23px;width:23px;flex:none;border:1.6px solid #acbab5;border-radius:50%;padding:0}
+#todayApp .td-check:hover {border-color:var(--pine);background:var(--mint)}
+#todayApp .td-complete .td-check {color:white;background:var(--pine)}
+.td-complete .td-entry b {text-decoration:line-through}
+#todayApp .td-entry {display:block;padding:3px 0;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+#todayApp .td-entry:hover {color:var(--pine);background:none}
+#todayApp .td-entry small {margin-top:4px;font-variant-numeric:tabular-nums}
+#todayApp .td-note {width:100%;margin-top:14px;justify-content:space-between;background:#f4f7f3;color:var(--quiet);font-weight:600}
+#todayApp .td-event {background:#f6f7f4;padding-left:10px}
+.td-tag {border-radius:7px;font-size:11px;font-weight:650;color:#336455;background:#ebf4ee;padding:4px 9px}
+.td-tag.amber {color:#88511e;background:var(--sand)}
+#todayApp .td-warn,#dayDialog .td-warn {color:#a43720}
+#todayApp .td-empty {text-align:center;padding:36px 0}
+#todayApp .td-label {font-size:13px;margin:13px 0 8px}
+.td-choice {display:flex;padding:4px;background:#f4f6f3;border-radius:13px}
+#todayApp .td-choice button {flex:1;padding:10px 4px;color:var(--quiet);font-size:12px;gap:6px;border:1px solid transparent}
+#todayApp .td-choice button[aria-pressed=true] {background:white;box-shadow:0 2px 5px #132c2012;border-color:var(--stroke);color:var(--pine)}
+.td-energy {width:12px;height:12px;background:linear-gradient(to right,#61927c 3px,transparent 3px 5px,#61927c 5px 8px,transparent 8px 10px,#61927c 10px);clip-path:polygon(0 100%,0 65%,40% 65%,40% 32%,80% 32%,80% 0,100% 0,100% 100%)}
+.td-energy.low {width:4px}
+.td-energy.steady {width:9px}
+.td-window {margin-top:16px;font-size:13px;font-weight:600}
+.td-window span {gap:8px}
+.td-track {display:flex;width:100%;height:7px;overflow:hidden;border-radius:8px;background:#e8ece7;margin:8px 0 10px}
+.td-track i {background:#338368}
+.td-track i+i {background:#e8b66f}
+#todayApp .td-total {font:400 28px var(--book);color:var(--ink)}
+#todayApp .td-total small {display:inline-block}
+.td-bars {display:flex;align-items:end;gap:8px}
+.td-bars>div {flex:1;text-align:center}
+.td-bars>div>div {background:#bdd8c9;border-radius:5px;margin:6px auto;width:66%}
+.td-bars>div:last-child>div {background:var(--pine)}
+#todayApp .td-bars small {font-size:11px}
+.td-stat {display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:16px 0;border-bottom:1px solid var(--stroke)}
+.td-stat span:last-child {text-align:right}
+.td-heat {display:flex;gap:3px}
+.td-heat i {flex:1;height:21px;border-radius:2px;background:#eaede8}
+.td-heat .plus {background:#408669}
+.td-heat .minus {background:#df9b56}
+.td-overview .td-link {flex:none}
+.day-loading {display:grid;place-items:center;min-height:70vh}
+#dayDialog {margin:auto;width:min(460px,94vw);max-height:90dvh;overflow:auto;border:0;padding:26px;border-radius:22px;background:white;box-shadow:0 28px 90px #14201e33}
+#dayDialog::backdrop {background:#11252277;backdrop-filter:blur(5px)}
+#dayDialog form,#dayDialog label {display:grid;gap:14px;margin-top:14px;min-width:0}
+#dayDialog label {font-weight:650;font-size:13px;gap:6px;margin:0}
+#dayDialog :is(input,select,textarea) {width:100%;min-width:0;max-width:100%;background:#f8faf8;color:var(--ink);border:1px solid #d6ded9;border-radius:11px;padding:11px;font:500 14px var(--ui)}
+.td-pair {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dayDialog .td-danger {background:#a83c2c;color:white}
+#tdPreview {border-radius:12px;background:var(--paper);padding:16px;overflow-wrap:anywhere}
+#tdPreview p {margin:7px 0;font-size:13px}
+#dayDialog a,.day-auth a,.day-auth .link-btn {color:var(--pine);font-weight:700}
+
+.day-auth {display:grid;grid-template-columns:1.08fr 1fr;padding:0;min-height:100dvh;place-items:center}
+.day-cover {width:100%;height:100%;background:linear-gradient(#101c28bb,transparent 65%),url(lifeos-mountain.jpg) center 40% / cover;color:white;padding:8vh 7vw;display:flex;flex-direction:column;align-items:start}
+.day-cover strong {font-size:23px;letter-spacing:-1px}
+.day-cover h2 {font:400 clamp(50px,6vw,90px)/.99 var(--book);letter-spacing:-.06em;margin:7vh 0 14px}
+.day-cover p {line-height:1.75;font-size:15px;max-width:345px;color:#f4eee3}
+.day-auth .auth-shell {background:none;color:var(--ink);box-shadow:none;border:none;backdrop-filter:none;padding:36px}
+.day-auth .brand-icon {background:var(--ink);color:#ffedc9}
+.day-auth .brand h1 {font:400 36px var(--book);letter-spacing:-1.5px}
+.day-auth .tabs {background:#e6ebe6}
+.day-auth .tab {color:var(--quiet);padding:12px 0}
+.day-auth .tab.is-active {background:#fff;color:var(--pine);box-shadow:0 1px 5px #2038300d}
+.day-auth :is(label,.sub,.chk-row) {color:var(--quiet);font-size:13px}
+.day-auth input:is([type=text],[type=email],[type=password]) {padding:13px 12px;background:white;border:1px solid #cbd6ce;color:var(--ink)}
+.day-auth .msg.dev,.day-auth .msg.ok {background:var(--mint);color:#1b6049;overflow-wrap:anywhere}
+.day-auth .msg.err {color:#8c2416}
+.day-auth #sampleLink {display:block;text-align:center;margin-top:23px;text-decoration:none}
+@media(max-width:940px){
+  #tdSync {display:none!important}
+  .td-grid {grid-template-columns:1fr 1fr}
+  .td-hero {background-size:cover,90% 100%;background-position:center,100% center}
+  .td-columns {grid-template-columns:minmax(0,1.4fr) minmax(275px,1fr);gap:14px}
+  #todayApp .td-card {padding:17px}
+  .td-row {gap:10px}
+  .td-wrap {padding-inline:20px}
+  .td-row .td-mini {display:none!important}
+}
+@media(max-width:760px){
+  .day-auth {display:block}
+  .day-cover {padding:24px 28px 34px;background-position:center 51%;background-image:linear-gradient(90deg,#101c28e6,transparent),url(lifeos-mountain.jpg);background-size:cover,110% auto}
+  .day-cover strong {font-size:18px}
+  .day-cover h2 {font-size:40px;margin:20px 0 0}
+  .day-cover p {display:none}
+  .day-auth .auth-shell {margin:auto;padding:24px}
+  .td-columns,.td-grid {grid-template-columns:minmax(0,1fr);margin-top:14px;gap:14px}
+  #todayApp nav {order:3;width:100%;justify-content:space-between;gap:0}
+  #todayApp nav button {font-size:12px;padding:9px;gap:5px}
+  #todayApp nav svg {width:15px}
+  .td-top .td-wrap {flex-wrap:wrap;padding-block:14px 10px;gap:10px}
+  #todayApp .td-top #tdSync {display:block!important}
+  .td-intro {margin:21px 0 16px}
+  .td-wrap {padding-inline:14px}
+  #todayApp .td-hero {padding:25px 21px;min-height:238px;background:linear-gradient(90deg,#101c28f5,#101c28ad 55%,#101c2833),url(lifeos-mountain.jpg) 16% 50% / cover}
+  .td-hero>div {width:100%}
+  #todayApp .td-hero h1 {font-size:32px;max-width:79%}
+  #todayApp .td-hero button {padding:12px 14px;font-size:12px}
+  #todayApp .td-hero p {font-size:12px;max-width:84%}
+  #todayApp .td-score {font-size:10px;gap:5px;padding:0}
+  .td-score b {font-size:12px}
+  .td-ring {width:25px;height:25px}
+  #todayApp .td-intro h2 {font-size:25px}
+  #todayApp .td-intro small {font-size:11px}
+  .td-stat {font-size:12px}
+  .td-overview {display:block}
+  #dayDialog {padding:18px}
+  #dayDialog :is(input,select,textarea) {font-size:16px}
+}
+@media(max-width:380px){
+  #todayApp nav button {padding-inline:5px}
+  .td-wrap {padding-inline:10px}
+  .td-ring,.td-tag {display:none}
+  #todayApp .td-hero button {padding:11px 9px}
+  .td-hero .td-flex {gap:7px}
+}
