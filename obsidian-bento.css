@@ -1,0 +1,670 @@
+/* ==========================================================================
+   TODO Checklist — Life OS Web Revamp (#1 Obsidian Glass Bento + #3 IG Stories)
+   [x] 1. Obsidian Glass Bento token layer (dark default + clean day/dawn/snow contrast)
+   [x] 2. Ambient mountain glow backdrop layer + subtle cursor-spotlight glass sheen
+   [x] 3. Instagram Habit Story Rings bar (active sunset gradient, done check, + Add, spark pop)
+   [x] 4. Hover-reveal secondary info & calm resting density across cards + matrix
+   [x] 5. Refined hero banner, WHY serif whisper, Q1–Q4 matrix, Pomodoro, deadlines & sidebar
+   [x] 6. Wire obsidian-bento.css + #habitStoriesBar in index.html
+   [x] 7. Wire renderHabitStories(), spark burst, & delegated cursor spotlight in app.js
+   [ ] 8. Verify JS syntax, check DOM IDs intact, and visually inspect live preview (needs workspace reopened at D:\AI\Life Planner)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. DESIGN TOKENS — #1 Obsidian Glass Bento (default dark) + Day frosted parity
+   -------------------------------------------------------------------------- */
+:root {
+  --ob-canvas: #07090f;
+  --ob-canvas-2: #0b0f19;
+  --ob-glass: rgba(15, 20, 32, 0.72);
+  --ob-glass-strong: rgba(19, 25, 40, 0.86);
+  --ob-glass-soft: rgba(255, 255, 255, 0.045);
+  --ob-rim: rgba(255, 255, 255, 0.085);
+  --ob-rim-strong: rgba(255, 255, 255, 0.19);
+  --ob-text: #f3f6fc;
+  --ob-muted: #98a4bc;
+  --ob-faint: #66738e;
+  --ob-emerald: #34d399;
+  --ob-teal: #2dd4bf;
+  --ob-amber: #fbbf24;
+  --ob-rose: #fb7185;
+  --ob-indigo: #818cf8;
+  --ob-spot: rgba(94, 234, 212, 0.13);
+  --ob-spot-edge: rgba(244, 114, 182, 0.22);
+  --ob-story-grad: linear-gradient(135deg, #f58529 0%, #dd2a7b 52%, #8134af 100%);
+  --ob-story-done: linear-gradient(135deg, #34d399 0%, #2dd4bf 100%);
+  --ob-shadow-bento: 0 18px 48px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --ob-shadow-hover: 0 24px 60px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --ob-radius: 22px;
+}
+
+/* Light sky modes stay legible & frosted (same Bento + Story Ring identity) */
+html[data-theme='light'][data-mood-sky='day'],
+html[data-theme='light'][data-mood-sky='dawn'],
+html[data-theme='light'][data-mood-sky='snow'] {
+  --ob-canvas: #eef2f8;
+  --ob-canvas-2: #e3eaf4;
+  --ob-glass: rgba(255, 255, 255, 0.78);
+  --ob-glass-strong: rgba(255, 255, 255, 0.92);
+  --ob-glass-soft: rgba(15, 23, 42, 0.04);
+  --ob-rim: rgba(15, 23, 42, 0.09);
+  --ob-rim-strong: rgba(15, 23, 42, 0.2);
+  --ob-text: #0f172a;
+  --ob-muted: #475569;
+  --ob-faint: #64748b;
+  --ob-spot: rgba(221, 42, 123, 0.075);
+  --ob-spot-edge: rgba(245, 133, 41, 0.18);
+  --ob-shadow-bento: 0 12px 32px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --ob-shadow-hover: 0 18px 42px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+html[data-theme='light'][data-mood-sky='dawn'] { --ob-canvas: #f7efe9; --ob-canvas-2: #efe4f1; }
+html[data-theme='light'][data-mood-sky='snow'] { --ob-canvas: #e8f1fa; --ob-canvas-2: #f4f7fb; }
+
+/* Dark Obsidian palette unified across core CSS variables */
+html[data-theme='dark'] {
+  --bg: var(--ob-canvas);
+  --bg-soft: var(--ob-glass-soft);
+  --card: var(--ob-glass);
+  --card-border: var(--ob-rim);
+  --text: var(--ob-text);
+  --text-muted: var(--ob-muted);
+  --text-faint: var(--ob-faint);
+  --blue: #60a5fa;
+  --mint: #34d399;
+  --lavender: #a78bfa;
+  --amber: #fbbf24;
+  --coral: #fb7185;
+}
+
+/* --------------------------------------------------------------------------
+   2. AMBIENT OBSIDIAN MOUNTAIN BACKDROP & SHELL
+   -------------------------------------------------------------------------- */
+html, body {
+  background: var(--ob-canvas) !important;
+  color: var(--ob-text) !important;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(65% 45% at 14% 8%, rgba(45, 212, 191, 0.12) 0%, transparent 70%),
+    radial-gradient(50% 42% at 86% 12%, rgba(221, 42, 123, 0.11) 0%, transparent 70%),
+    radial-gradient(60% 40% at 50% 96%, rgba(99, 102, 241, 0.11) 0%, transparent 72%),
+    url('assets/lifeos-mountain.jpg') center 22% / cover no-repeat;
+  opacity: 0.28;
+  filter: saturate(0.85) contrast(1.06);
+  transition: opacity 0.45s ease;
+}
+html[data-theme='light'] body::before {
+  opacity: 0.12;
+  filter: saturate(0.6) brightness(1.35);
+}
+
+.app-shell {
+  position: relative;
+  z-index: 2;
+  background: transparent !important;
+  grid-template-columns: minmax(0, 1fr) 334px !important;
+  gap: 0;
+}
+.app-shell.notes-collapsed {
+  grid-template-columns: minmax(0, 1fr) 0px !important;
+}
+
+.main-stage {
+  padding: 18px 22px 64px 66px !important;
+  gap: 16px !important;
+}
+
+.trackers-sidebar {
+  background: rgba(9, 12, 20, 0.56) !important;
+  backdrop-filter: blur(24px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
+  border-left: 1px solid var(--ob-rim) !important;
+  padding: 16px 14px 48px !important;
+  gap: 12px !important;
+}
+html[data-theme='light'] .trackers-sidebar {
+  background: rgba(255, 255, 255, 0.54) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. BENTO GLASS CARDS + RADIAL CURSOR SPOTLIGHT SHEEN
+   -------------------------------------------------------------------------- */
+.card,
+.why-card,
+.tr-card,
+.completed-tray,
+.stories-bento-card {
+  position: relative;
+  background: var(--ob-glass) !important;
+  border: 1px solid var(--ob-rim) !important;
+  border-radius: var(--ob-radius) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  box-shadow: var(--ob-shadow-bento) !important;
+  overflow: hidden;
+  transition: border-color 0.22s ease, box-shadow 0.24s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Allow story-ring popup tooltip & heatmap popup outside card clipping */
+.pomo-card,
+.stories-bento-card,
+.completed-tray { overflow: visible; }
+
+/* Cursor-tracking radial spotlight glow (driven by one global pointermove) */
+.card::before,
+.why-card::before,
+.tr-card::before,
+.stories-bento-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), var(--ob-spot), transparent 62%);
+  transition: opacity 0.28s ease;
+  z-index: 0;
+}
+.card:hover::before,
+.why-card:hover::before,
+.tr-card:hover::before,
+.stories-bento-card:hover::before {
+  opacity: 1;
+}
+.card:hover,
+.why-card:hover,
+.tr-card:hover,
+.stories-bento-card:hover {
+  border-color: var(--ob-rim-strong) !important;
+  box-shadow: var(--ob-shadow-hover) !important;
+}
+.card > :not(.widget-drag-handle),
+.why-card > :not(.widget-drag-handle),
+.tr-card > :not(.widget-drag-handle),
+.stories-bento-card > :not(.widget-drag-handle) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Minimal WHY whisper bar */
+.why-card.why-minimal {
+  padding: 12px 18px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.why-card .why-accent-bar {
+  width: 3px;
+  align-self: stretch;
+  border-radius: 99px;
+  background: var(--ob-story-grad);
+  opacity: 0.9;
+}
+.why-card .why-quote {
+  font-family: var(--serif);
+  font-size: clamp(19px, 2vw, 24px) !important;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ob-text);
+  margin: 0;
+}
+.why-hover-meta {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ob-muted);
+  transition: max-height 0.26s ease, opacity 0.2s ease, margin-bottom 0.2s ease;
+}
+.why-card:hover .why-hover-meta,
+.why-card:focus-within .why-hover-meta {
+  max-height: 28px;
+  opacity: 1;
+  margin-bottom: 3px;
+}
+.why-hover-actions {
+  opacity: 0;
+  transform: translateX(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.why-card:hover .why-hover-actions,
+.why-card:focus-within .why-hover-actions {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* --------------------------------------------------------------------------
+   4. #3 INSTAGRAM HABIT STORY RINGS BAR
+   -------------------------------------------------------------------------- */
+.stories-bento-card {
+  padding: 12px 16px 13px;
+}
+.stories-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.stories-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stories-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ob-text);
+}
+.stories-progress-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ob-emerald);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  font-variant-numeric: tabular-nums;
+}
+.stories-hint {
+  font-size: 11px;
+  color: var(--ob-faint);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.stories-bento-card:hover .stories-hint,
+.stories-bento-card:focus-within .stories-hint {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.stories-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 30px 2px 2px;
+  margin-top: -26px;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.stories-strip::-webkit-scrollbar { display: none; }
+
+.story-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 68px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--ob-text);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+}
+.story-item:hover { transform: translateY(-2px); }
+.story-item:active { transform: scale(0.94); }
+
+.story-ring {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  background: var(--ob-rim-strong);
+  transition: box-shadow 0.24s ease, background 0.24s ease;
+}
+.story-item.is-active .story-ring {
+  background: var(--ob-story-grad);
+  box-shadow: 0 6px 20px rgba(221, 42, 123, 0.28);
+}
+.story-item.is-done .story-ring {
+  background: var(--ob-story-done);
+  box-shadow: 0 6px 18px rgba(52, 211, 153, 0.28);
+}
+.story-item.is-add .story-ring {
+  background: transparent;
+  border: 1.5px dashed var(--ob-rim-strong);
+}
+.story-item.is-add:hover .story-ring {
+  border-color: var(--ob-emerald);
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.story-core {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ob-glass-strong);
+  border: 2px solid var(--ob-canvas);
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  line-height: 1;
+}
+html[data-theme='light'] .story-core {
+  border-color: #ffffff;
+}
+.story-item.is-add .story-core {
+  background: var(--ob-glass-soft);
+  border: none;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--ob-muted);
+}
+
+.story-badge {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  background: var(--ob-glass-strong);
+  color: var(--ob-text);
+  border: 2px solid var(--ob-canvas);
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme='light'] .story-badge { border-color: #ffffff; }
+.story-item.is-done .story-badge {
+  background: var(--ob-emerald);
+  color: #052e22;
+}
+.story-item.is-active .story-badge {
+  background: linear-gradient(135deg, #f58529, #dd2a7b);
+  color: #fff;
+}
+
+.story-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ob-muted);
+  max-width: 72px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.story-item.is-done .story-name { color: var(--ob-emerald); }
+.story-item:hover .story-name { color: var(--ob-text); }
+
+/* Hover tooltip showing habit goal cleanly */
+.story-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translate(-50%, 4px);
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #0f1420;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 30;
+}
+.story-item:hover .story-tip,
+.story-item:focus-visible .story-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Completion spark burst particle */
+@keyframes obSparkFly {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+}
+.ob-spark {
+  position: fixed;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 9999;
+  animation: obSparkFly 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Pop animation when story completes */
+@keyframes obStoryPop {
+  0% { transform: scale(0.9); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+.story-item.just-popped .story-ring {
+  animation: obStoryPop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --------------------------------------------------------------------------
+   5. HERO BANNER + INTEGRATED BRAINSTORM POLISH
+   -------------------------------------------------------------------------- */
+.hero-card {
+  border-radius: 26px !important;
+  border: 1px solid var(--ob-rim-strong) !important;
+  box-shadow: var(--ob-shadow-hover) !important;
+}
+.hero-brain-dock {
+  background: rgba(9, 13, 24, 0.52) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 18px !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+}
+.hero-brain-btn.is-primary {
+  background: var(--ob-story-grad) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 18px rgba(221, 42, 123, 0.32);
+}
+.hero-brain-form textarea::placeholder { color: rgba(255, 255, 255, 0.62); }
+
+/* --------------------------------------------------------------------------
+   6. EISENHOWER FOCUS MATRIX — Obsidian Bento Quadrants + Hover Controls
+   -------------------------------------------------------------------------- */
+.matrix-card { padding: 18px !important; }
+.matrix-card .serif-heading {
+  font-family: var(--sans) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  font-size: 17px !important;
+}
+.matrix-card .matrix-axis-top {
+  color: var(--ob-faint) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+  margin-bottom: 6px;
+}
+.q-box {
+  background: var(--ob-glass-soft) !important;
+  border: 1px solid var(--ob-rim) !important;
+  border-radius: 18px !important;
+  padding: 12px !important;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.q-box:hover { border-color: var(--ob-rim-strong) !important; }
+.q-box[data-quad='q1'] { border-top: 2px solid rgba(251, 113, 133, 0.72) !important; }
+.q-box[data-quad='q2'] { border-top: 2px solid rgba(52, 211, 153, 0.72) !important; }
+.q-box[data-quad='q3'] { border-top: 2px solid rgba(251, 191, 36, 0.72) !important; }
+.q-box[data-quad='q4'] { border-top: 2px solid rgba(148, 163, 184, 0.55) !important; }
+.q-box.is-drag-over {
+  border-color: var(--ob-teal) !important;
+  background: rgba(45, 212, 191, 0.08) !important;
+}
+
+.mx-task {
+  background: var(--ob-glass) !important;
+  border: 1px solid var(--ob-rim) !important;
+  border-radius: 13px !important;
+  padding: 9px 10px !important;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.mx-task:hover {
+  border-color: var(--ob-rim-strong) !important;
+  transform: translateY(-1px);
+}
+/* Hide secondary quadrant move/delete controls until hover/focus */
+.mx-task .mx-actions {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.mx-task:hover .mx-actions,
+.mx-task:focus-within .mx-actions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .mx-task .mx-actions { opacity: 0.9; }
+}
+.mx-pri-dot.high {
+  background: var(--ob-rose) !important;
+  box-shadow: 0 0 8px rgba(251, 113, 133, 0.8);
+}
+.mx-pomo-btn {
+  background: rgba(52, 211, 153, 0.12) !important;
+  color: var(--ob-emerald) !important;
+  border: 1px solid rgba(52, 211, 153, 0.28) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   7. UNIVERSAL HOVER-REVEAL DESCRIPTIONS + CLEAN TYPOGRAPHY
+   -------------------------------------------------------------------------- */
+.card-head h2.serif-heading,
+.side-h3 {
+  font-family: var(--sans) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+}
+.panel-desc-inline {
+  opacity: 0;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--ob-faint);
+  transition: opacity 0.22s ease, max-width 0.34s ease;
+}
+.hover-desc-host:hover .panel-desc-inline,
+.hover-desc-host:focus-within .panel-desc-inline {
+  opacity: 1;
+  max-width: 340px;
+}
+
+/* Buttons & chips polish */
+.primary-btn {
+  background: linear-gradient(135deg, #10b981, #0ea5e9) !important;
+  color: #04131c !important;
+  font-weight: 700 !important;
+  border: none !important;
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.26);
+}
+.primary-btn:hover { filter: brightness(1.07); }
+.ghost-btn,
+.count-chip {
+  background: var(--ob-glass-soft) !important;
+  border-color: var(--ob-rim) !important;
+  color: var(--ob-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+.ghost-btn:hover { border-color: var(--ob-rim-strong) !important; }
+
+/* Right-side Pomodoro & Tracker glow */
+.pomo-card .timer-digits { font-variant-numeric: tabular-nums; }
+.start-session-btn {
+  background: linear-gradient(135deg, #34d399, #14b8a6) !important;
+  color: #042117 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 22px rgba(52, 211, 153, 0.26);
+}
+.cycle-step.is-active {
+  background: rgba(52, 211, 153, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.42) !important;
+  color: var(--ob-emerald) !important;
+}
+.add-tracker-dashed {
+  background: var(--ob-glass-soft) !important;
+  border: 1.5px dashed var(--ob-rim-strong) !important;
+  color: var(--ob-muted) !important;
+  border-radius: 16px !important;
+}
+.add-tracker-dashed:hover {
+  border-color: var(--ob-emerald) !important;
+  color: var(--ob-emerald) !important;
+}
+
+/* Deadline urgency glow */
+.dl-row.is-high-priority {
+  border-color: rgba(251, 113, 133, 0.42) !important;
+  background: rgba(251, 113, 133, 0.08) !important;
+}
+
+/* Collapsible tray */
+.completed-tray { padding: 4px 12px !important; }
+.tray-toggle-btn { color: var(--ob-muted) !important; }
+.tray-toggle-btn strong { color: var(--ob-text) !important; }
+
+/* Responsive mobile polish */
+@media (max-width: 1080px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .main-stage {
+    padding: 14px 14px 24px 14px !important;
+  }
+  .trackers-sidebar {
+    border-left: none !important;
+    border-top: 1px solid var(--ob-rim) !important;
+  }
+}
+@media (max-width: 768px) {
+  .main-stage { padding: 12px 12px 18px 12px !important; }
+  .story-ring { width: 54px; height: 54px; }
+  .story-core { font-size: 20px; }
+  .stories-hint { display: none; }
+}
+
+/* --------------------------------------------------------------------------
+   8. LIGHT-MODE COMPASS PARITY FOR MATRIX / BUTTONS / SIDEBAR
+   -------------------------------------------------------------------------- */
+html[data-theme='light'] .stories-tip,
+html[data-theme='light'] .story-tip {
+  background: #0f172a;
+  color: #f8fafc;
+}
+html[data-theme='light'] .primary-btn {
+  color: #ffffff !important;
+}
+html[data-theme='light'] .start-session-btn {
+  color: #052e22 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .why-card, .tr-card, .stories-bento-card,
+  .story-item, .mx-task, .ob-spark {
+    transition: none !important;
+    animation: none !important;
+  }
+}

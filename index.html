@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light" data-mood-sky="day">
+<html lang="en" data-theme="dark" data-mood-sky="night">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,6 +12,7 @@
   />
   <link rel="stylesheet" href="styles.css?v=12.0" />
   <link rel="stylesheet" href="life-ui.css?v=2.2" />
+  <link rel="stylesheet" href="obsidian-bento.css?v=1.0" />
 </head>
 <body>
   <!-- Ambient Full-Page Sky Layer (Sun + Golden Rays OR Single Big Moon + Shooting Stars From Moon Side) -->
@@ -205,6 +206,18 @@
             <textarea id="brainInput" rows="1"></textarea>
           </form>
         </div>
+      </section>
+
+      <!-- iii. #3 INSTAGRAM HABIT STORY RINGS (tap to log + spark pop) -->
+      <section class="stories-bento-card" id="habitStoriesBar" data-widget="stories" data-section="home matrix" aria-label="Daily habit stories">
+        <div class="stories-head">
+          <div class="stories-title-row">
+            <span class="stories-label">Habit stories</span>
+            <span class="stories-progress-pill" id="storiesProgressPill">0/0</span>
+          </div>
+          <span class="stories-hint">Tap ring to log · +15 XP</span>
+        </div>
+        <div class="stories-strip" id="habitStoriesStrip"></div>
       </section>
 
       <!-- iv. TASK MATRIX (Pomodoro in Right Sidebar!) -->
@@ -609,7 +622,7 @@
   <script src="life-engine.js?v=2.1"></script>
   <script src="life-components.js?v=2.1"></script>
   <script src="companion-3d.js?v=1.0"></script>
-  <script src="app.js?v=14.2"></script>
+  <script src="app.js?v=14.3"></script>
   <script src="modules.js?v=14.0"></script>
 </body>
 </html>

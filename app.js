@@ -77,10 +77,11 @@
     return {
       version: 6,
       userName: 'Friend',
-      theme: 'light',
-      sky: 'day',
-      autoTheme: true,
-      compassSeason: 'auto',
+      theme: 'dark',
+      sky: 'night',
+      autoTheme: false,
+      compassMode: 'night',
+      compassSeason: 'moon',
       workStart: '09:00',
       workEnd: '18:00',
       budgetTotal: 0,
@@ -318,6 +319,30 @@
       workspaceSaver.schedule();
     }
   }
+  function mergeServerAndLocalState(serverState, localState) {
+    const out = { ...getStartingState(), ...(serverState || {}) };
+    const local = localState || {};
+    const mergeById = (srvArr, locArr) => {
+      const m = new Map();
+      (Array.isArray(srvArr) ? srvArr : []).forEach((x) => { if (x && x.id != null) m.set(String(x.id), x); });
+      (Array.isArray(locArr) ? locArr : []).forEach((x) => { if (x && x.id != null && !m.has(String(x.id))) m.set(String(x.id), x); });
+      return Array.from(m.values());
+    };
+    ['tasks', 'deadlines', 'attention', 'notes', 'habits', 'trackers', 'whyQuotes', 'pomodoroSessions'].forEach((k) => {
+      if (Array.isArray(local[k])) out[k] = mergeById(out[k], local[k]);
+    });
+    ['moodMap', 'pomoHeatmap'].forEach((k) => {
+      if (local[k] && typeof local[k] === 'object') out[k] = { ...local[k], ...(out[k] || {}) };
+    });
+    if (local.lifeTree?.nodes && out.lifeTree?.nodes) {
+      out.lifeTree = {
+        ...out.lifeTree,
+        nodes: { ...local.lifeTree.nodes, ...out.lifeTree.nodes },
+      };
+    }
+    return out;
+  }
+
   function initCloudAutosave() {
     const api = window.LifeOSAuth;
     if (!api) return;
@@ -337,6 +362,18 @@
         throw Object.assign(new Error('Session expired'), { retryable: false });
       }
       if (status === 409 && data?.state) {
+        const merged = mergeServerAndLocalState(data.state, state);
+        const retry = await api.apiJson('/api/v1/workspace', {
+          method: 'PUT',
+          body: { state: merged, revision: data.revision },
+        });
+        if (retry.ok) {
+          workspaceRevision = retry.data.revision;
+          state = merged;
+          renderAll();
+          showToast('Merged changes', 'Combined updates from another device.', '↻', '#38bdf8');
+          return;
+        }
         workspaceRevision = data.revision;
         state = { ...getStartingState(), ...data.state };
         renderAll();
@@ -980,8 +1017,102 @@
     }));
   }
 
+  /* #3 INSTAGRAM HABIT STORY RINGS (mirrors state.habits + spark burst) */
+  function spawnStorySparks(anchorEl, color = '#34d399') {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const palette = [color, '#f58529', '#dd2a7b', '#34d399', '#fbbf24'];
+    for (let i = 0; i < 12; i++) {
+      const ang = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.25;
+      const dist = 28 + Math.random() * 34;
+      const dot = document.createElement('span');
+      dot.className = 'ob-spark';
+      dot.style.left = `${cx - 3.5}px`;
+      dot.style.top = `${cy - 3.5}px`;
+      dot.style.background = palette[i % palette.length];
+      dot.style.setProperty('--tx', `${Math.cos(ang) * dist}px`);
+      dot.style.setProperty('--ty', `${Math.sin(ang) * dist}px`);
+      document.body.appendChild(dot);
+      setTimeout(() => dot.remove(), 660);
+    }
+  }
+
+  function renderHabitStories() {
+    const strip = $('#habitStoriesStrip');
+    if (!strip) return;
+    const tIdx = getTodayWeekdayIdx();
+    const habits = state.habits || [];
+    const doneCount = habits.filter((h) => h.days?.[tIdx] === 1).length;
+    const pill = $('#storiesProgressPill');
+    if (pill) pill.textContent = `${doneCount}/${habits.length}`;
+
+    strip.innerHTML = habits.map((h) => {
+      const isDone = h.days?.[tIdx] === 1;
+      const cls = isDone ? 'is-done' : (h.streak > 0 ? 'is-active' : '');
+      const badge = isDone ? '✓' : (h.streak > 0 ? `${h.streak}d` : '');
+      const tip = `${h.name} · ${h.goal || 'Daily'}${h.streak > 0 ? ` · ${h.streak}d streak` : ''}`;
+      return `<button type="button" class="story-item ${cls}" data-story-hid="${escapeHtml(h.id)}" aria-label="${escapeHtml(tip)}">
+        <span class="story-tip">${escapeHtml(tip)}</span>
+        <span class="story-ring">
+          <span class="story-core">${escapeHtml(h.icon || '✨')}</span>
+          ${badge ? `<span class="story-badge">${escapeHtml(badge)}</span>` : ''}
+        </span>
+        <span class="story-name">${escapeHtml(h.name)}</span>
+      </button>`;
+    }).join('') + `<button type="button" class="story-item is-add" id="storyAddHabitBtn" aria-label="Add habit">
+      <span class="story-tip">Add habit</span>
+      <span class="story-ring"><span class="story-core">＋</span></span>
+      <span class="story-name">Add</span>
+    </button>`;
+
+    strip.querySelectorAll('[data-story-hid]').forEach((btn) => btn.addEventListener('click', () => {
+      const h = state.habits.find((x) => x.id === btn.dataset.storyHid);
+      if (!h) return;
+      if (h.days[tIdx] === 1) {
+        h.days[tIdx] = 0;
+        h.streak = Math.max(0, (h.streak || 0) - 1);
+        saveAndLog('habit', 'undo', `Unchecked habit "${h.name}"`);
+        renderHabits(); renderLoggedTodayTray(); window.PlannerModules?.renderLifeOS?.();
+        showToast(`${h.name} unchecked`, 'Moved back to active', h.icon, '#64748b');
+        return;
+      }
+      spawnStorySparks(btn.querySelector('.story-ring') || btn, h.color || '#34d399');
+      h.days[tIdx] = 1;
+      h.streak = (h.streak || 0) + 1;
+      const topic = h.topic || inferTopic(h.name);
+      addLifeEvent(topic, 'effort', `Completed habit: ${h.name} (${h.streak}d streak)`, 15);
+      saveAndLog('habit', 'check', `Completed habit "${h.name}"`);
+      renderHabits(); renderHeroStats(); renderLoggedTodayTray(); window.PlannerModules?.renderLifeOS?.();
+      const fresh = strip.querySelector(`[data-story-hid="${CSS.escape(h.id)}"]`);
+      if (fresh) { fresh.classList.add('just-popped'); setTimeout(() => fresh.classList.remove('just-popped'), 420); }
+      showToast(`${h.name} logged!`, '+15 XP · streak kept', h.icon, h.color || '#34d399');
+      if (window.LifeOSCompanion?.hasSkill?.(state, 'momentum_spark')) companionStage?.celebrate?.();
+    }));
+    strip.querySelector('#storyAddHabitBtn')?.addEventListener('click', () => $('#addHabitBtn')?.click());
+  }
+
+  /* One lightweight delegated cursor-spotlight listener for Obsidian Glass Bento cards */
+  let spotRaf = 0;
+  function initBentoSpotlight() {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('pointermove', (e) => {
+      if (spotRaf) return;
+      spotRaf = requestAnimationFrame(() => {
+        spotRaf = 0;
+        const card = e.target?.closest?.('.card, .why-card, .tr-card, .stories-bento-card');
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    }, { passive: true });
+  }
+
   /* RIGHT: HABITS (ticked moves to bottom Logged Today tray + Life OS!) */
   function renderHabits() {
+    renderHabitStories();
     const grid = $('#habitsGrid'); if (!grid) return;
     const tIdx = getTodayWeekdayIdx();
     const doneCount = state.habits.filter((h) => h.days[tIdx] === 1).length;
@@ -1861,7 +1992,7 @@
   };
 
   ['adhd_day_planner_v1','adhd_day_planner_v2','adhd_day_planner_v3','adhd_day_planner_v4'].forEach((k) => { try { localStorage.removeItem(k); } catch (_) {} });
-  initAmbientStars(); initAmbientWeather(); bindEvents(); initCloudAutosave();
+  initAmbientStars(); initAmbientWeather(); initBentoSpotlight(); bindEvents(); initCloudAutosave();
 
   async function bootApp() {
     if (location.protocol !== 'file:' && window.LifeOSAuth) {
@@ -1874,7 +2005,7 @@
       try {
         const { ok, data } = await window.LifeOSAuth.apiJson('/api/v1/workspace');
         if (ok && data?.state) {
-          workspaceRevision = data.revision || 1;
+          workspaceRevision = data.revision ?? 0;
           state = { ...getStartingState(), ...data.state };
         } else {
           workspaceRevision = 0;
